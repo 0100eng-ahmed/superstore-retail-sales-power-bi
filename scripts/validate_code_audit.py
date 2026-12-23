@@ -83,11 +83,11 @@ def find_unquoted_punctuated_field_access(text: str) -> list[str]:
     M generalized identifiers allow blanks, but punctuation such as '-' must
     be quoted in a field selector, for example [#"Sub-Category"].
     """
-    text = re.sub(r"(?m)^\\s*//[^\\n]*", "", text)
+    text = re.sub(r"(?m)^\s*//[^\n]*", "", text)
     # Mask normal text literals. A quoted identifier remains recognizable by '#'.
-    text = re.sub(r'"(?:[^"]|"")*"', '""', text)
+    text = re.sub(r"(?m)^\s*//[^\n]*", "", text)
     problems: list[str] = []
-    for match in re.finditer(r"\\[([^\\[\\]]*)\\]", text):
+    for match in re.finditer(r"\[([^\[\]]*)\]", text):
         field = match.group(1).strip()
         if not field or field.startswith("#") or "=" in field:
             continue
@@ -185,7 +185,7 @@ def main() -> int:
             continue
     for source_name, m_text in m_sources:
         for field in find_unquoted_punctuated_field_access(m_text):
-            fail(f"Invalid unquoted punctuation in M field selector {source_name}: [{field}]; use [#\\"{field}\\"]")
+            fail(f'Invalid unquoted punctuation in M field selector {source_name}: [{field}]; use [#"{field}"]')
 
     # 4) Build a field inventory from TMDL to validate the PBIR query bindings.
     model_inventory: dict[str, dict[str, set[str]]] = {}
