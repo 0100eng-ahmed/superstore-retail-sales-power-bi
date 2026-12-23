@@ -1,0 +1,63 @@
+{
+  "source_workbook": "1- Raw Data - Business Data Set.xlsx",
+  "profiled_on": "2026-12-23",
+  "sheets": {
+    "Orders": {"rows": 9994, "columns": 20, "grain": "order line", "unique_row_id": true},
+    "Return": {"rows": 296, "columns": 2, "unique_order_ids": 296},
+    "People": {"rows": 4, "columns": 2, "unique_regions": 4}
+  },
+  "totals": {
+    "sales": 2297200.86,
+    "profit": 286397.02,
+    "profit_margin": 0.124672,
+    "quantity": 37873,
+    "orders": 5009,
+    "customers": 793,
+    "product_ids": 1862,
+    "product_names": 1850,
+    "returned_orders": 296,
+    "return_order_rate": 0.059093
+  },
+  "order_date_range": {"min": "2014-01-03", "max": "2017-12-30"},
+  "data_quality": {
+    "blank_cells_in_data_rows": 0,
+    "exact_duplicate_order_rows": 0,
+    "duplicate_order_product_pairs": 8,
+    "product_ids_with_multiple_names": 32,
+    "product_names_with_multiple_ids": 16,
+    "location_values_mapped_to_multiple_states": 57,
+    "postal_code_numeric_rows": 9983,
+    "postal_code_text_rows": 11,
+    "negative_profit_order_lines": 1871,
+    "unmatched_return_order_ids": 0,
+    "ship_date_parseable_uniformly": false
+  },
+  "sales_by_year": [
+    {"year": 2014, "sales": 484247.50, "profit": 49543.97, "order_lines": 1993},
+    {"year": 2015, "sales": 470532.51, "profit": 61618.60, "order_lines": 2102},
+    {"year": 2016, "sales": 609205.60, "profit": 81795.17, "order_lines": 2587},
+    {"year": 2017, "sales": 733215.26, "profit": 93439.27, "order_lines": 3312}
+  ],
+  "sales_profit_by_category": [
+    {"category": "Technology", "sales": 836154.03, "profit": 145454.95, "order_lines": 1847},
+    {"category": "Furniture", "sales": 741999.80, "profit": 18451.27, "order_lines": 2121},
+    {"category": "Office Supplies", "sales": 719047.03, "profit": 122490.80, "order_lines": 6026}
+  ],
+  "sales_profit_by_region": [
+    {"region": "West", "sales": 725457.82, "profit": 108418.45},
+    {"region": "East", "sales": 678781.24, "profit": 91522.78},
+    {"region": "Central", "sales": 501239.89, "profit": 39706.36},
+    {"region": "South", "sales": 391721.91, "profit": 46749.43}
+  ],
+  "loss_making_subcategories": [
+    {"sub_category": "Tables", "profit": -17725.48},
+    {"sub_category": "Bookcases", "profit": -3472.56},
+    {"sub_category": "Supplies", "profit": -1189.10}
+  ],
+  "limitations": [
+    "Currency code is not present in the workbook.",
+    "Ship Date text format is not reliably parseable.",
+    "Product ID to Product Name mapping is not one-to-one.",
+    "Customer names and row-level data are excluded from the repository."
+  ]
+}
