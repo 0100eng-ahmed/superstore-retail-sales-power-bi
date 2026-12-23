@@ -37,7 +37,7 @@ The workbook contains the same sheet names and column structure expected by the 
 | Returned orders | 296 |
 | Profit margin | 12.87% |
 | Return-order rate | 5.91% |
-| Order date range | 2014-01-03 to 2017-12-30 |
+| Order date range | 2014-01-01 to 2017-12-31 |
 
 These figures describe only the included generated demo workbook. They do not reproduce totals or findings from the originally uploaded workbook. No currency code is declared, so the project avoids claiming USD or another currency.
 
