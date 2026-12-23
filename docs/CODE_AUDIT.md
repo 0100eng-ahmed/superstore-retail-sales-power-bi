@@ -39,7 +39,7 @@ Latest local audit results:
 | Active single-direction relationships | 6 |
 | Report pages / visuals / interactions | 3 / 24 / 36 |
 | DAX name + formula parity | 18/18 measures |
-| Power Query script parity | Orders, People, Returns |
+| Power Query script parity | Orders, People, Returns, DimProductVariant |
 | PBIR model field references | All 24 visuals checked |
 | Visual canvas bounds / interaction matrix | All checked |
 | Python compilation | Pass |
