@@ -6,10 +6,10 @@ An end-to-end Power BI analytics project based on the supplied U.S. retail Super
 
 ## Download the source project
 
-- **[Download the generated PBIP project](artifacts/SuperstoreRetail-PBIP-project.tar.xz)** — report, semantic model, TMDL definitions, theme, and project README.
+- **[Download the PBIP ZIP source package](https://github.com/0100eng-ahmed/superstore-retail-sales-power-bi/releases/latest/download/SuperstoreRetail-PBIP-project.zip)** — report, semantic model, TMDL definitions, theme, and project README.
 - Supporting Power Query, DAX, data profile, model notes, dashboard specification, and validation status are also available in the repository folders below.
 
-Extract the `.tar.xz` archive with 7-Zip or another XZ-capable archive tool, then open `SuperstoreRetail.pbip` in Power BI Desktop. The source project is **not** a PBIX file. It requires Power BI Desktop for model/report runtime validation and the final Save As `.pbix` step.
+Download and extract the ZIP package using File Explorer or 7-Zip, then open `SuperstoreRetail.pbip` in Power BI Desktop. The source project is **not** a PBIX file. It requires Power BI Desktop for model/report runtime validation and the final Save As `.pbix` step.
 
 ## Dataset at a glance
 
@@ -58,7 +58,7 @@ The analytical data marks use native Power BI charts so selecting a bar/point ca
 - `reports/` — aggregate-only findings and workbook profile; no customer-level records.
 - `scripts/` — aggregate-only workbook profiler and PBIP/profile static validators.
 - `data/raw/` — local-only source workbook location (ignored by Git).
-- `artifacts/` — downloadable PBIP source archives.
+- `artifacts/` — downloadable PBIP source archives. The ZIP is published as a GitHub Release asset.
 
 ## HTML Content direction
 
@@ -80,7 +80,7 @@ The supplied workbook is not committed. It contains customer names and row-level
 6. Inspect the model relationships and date table; resolve the documented Product ID and Ship Date quality issues before enabling affected analyses.
 7. Confirm the HTML Content Secure visual is available; verify rendering and sanitizer diagnostics.
 8. Test native chart selections, clear-selection, combined slicers, and the interaction matrix.
-9. Validate the phone layout separately; the mobile layout has not yet been authored/runtime-checked.
+9. Follow `docs/MOBILE_LAYOUT_SPEC.md` and author the separate phone layout in Power BI Mobile layout view. The phone layout is specified but not yet authored or runtime-tested.
 10. Save As a real `.pbix`, close and reopen it, refresh, and complete the release checklist before publishing.
 
 ## Static validation results
@@ -109,7 +109,7 @@ python -m py_compile scripts/*.py
 To regenerate the aggregate-only profile from the local workbook:
 
 ```bash
-python scripts/profile_workbook.py "path/to/1- Raw Data - Business Data Set.xlsx" --output reports/profile_run.json
+python scripts/profile_workbook.py "path/to/1- Raw Data - Business Data Set(2).xlsx" --output reports/profile_run.json
 python scripts/validate_profile.py reports/profile_run.json
 ```
 
@@ -135,4 +135,4 @@ These are **static source checks**, not Power BI Desktop runtime tests.
 | PBIX generation, reopen, and refresh | BLOCKED / NOT TESTED |
 | GitHub PBIX release and direct download verification | NOT TESTED |
 
-A PBIX link will be added only after a real `.pbix` is generated, reopened, validated, uploaded, and its exact download is verified. PBIP, source code, JSON, screenshots, or ZIP/TAR archives are not substitutes for that deliverable.
+The user accepted the ZIP containing the editable PBIP source project as this handover's output format. The ZIP is not a PBIX. Power Query/DAX runtime, report rendering, chart/slicer acceptance tests, and mobile layout rendering remain NOT TESTED until Power BI Desktop is used.
