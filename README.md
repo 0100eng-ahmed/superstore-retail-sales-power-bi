@@ -6,6 +6,8 @@ An end-to-end Power BI report source package built around a **fully synthetic Su
 >
 > **Project format:** The download contains a `.pbip` project, not a compiled `.pbix` file. Power BI Desktop runtime refresh, report rendering, and actual interactions still require validation in Power BI Desktop.
 > **TMDL compatibility:** Relationship objects are emitted without `///` description annotations. In TMDL, `///` becomes a model-object description, but a `SingleColumnRelationship` does not support that property; relationship explanations are kept in the documentation instead.
+>
+> **Power Query identifier safety:** M references columns containing punctuation, such as `Sub-Category`, with quoted field identifiers such as `[#"Sub-Category"]` so the hyphen is not parsed as an operator.
 
 ## Download
 
