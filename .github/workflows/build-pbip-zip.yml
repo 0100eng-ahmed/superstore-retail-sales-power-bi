@@ -16,6 +16,7 @@ on:
       - 'data/synthetic/**'
       - 'README.md'
       - 'requirements.txt'
+      - '.gitignore'
       - '.github/workflows/build-pbip-zip.yml'
   workflow_dispatch:
 
@@ -29,7 +30,7 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@v4
 
-      - name: Stage PBIP source, documentation, and synthetic data
+      - name: Stage PBIP source and verify source metadata
         shell: bash
         run: |
           set -euo pipefail
@@ -40,30 +41,26 @@ jobs:
           test -f "$SRC/SuperstoreRetail.pbip"
           cp -a "$SRC/." package/SuperstoreRetail/
 
-          # Make the local workbook path requirement explicit in the PBIP parameter.
           python - <<'PY'
           from pathlib import Path
-          p = Path("package/SuperstoreRetail/SuperstoreRetail.SemanticModel/definition/expressions.tmdl")
-          text = p.read_text(encoding="utf-8")
-          old = "expression SourceWorkbook = Excel.Workbook(File.Contents(SourceFilePath), null, true)"
-          new = 'expression SourceWorkbook = if Text.Trim(SourceFilePath) = "" then error "Set SourceFilePath to the full path of data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx in the extracted project folder." else Excel.Workbook(File.Contents(SourceFilePath), null, true)'
-          if old not in text:
-              raise SystemExit("Expected SourceWorkbook expression was not found; stop rather than silently skipping the patch.")
-          p.write_text(text.replace(old, new), encoding="utf-8")
-
-          # TMDL /// doc-comments become object descriptions. SingleColumnRelationship
-          # has no Description property, so strip these six annotations. Relationship
-          # explanations are retained in docs/SEMANTIC_MODEL.md instead.
-          rel = Path("package/SuperstoreRetail/SuperstoreRetail.SemanticModel/definition/relationships.tmdl")
-          rel_lines = rel.read_text(encoding="utf-8").splitlines()
-          kept = [line for line in rel_lines if not line.lstrip().startswith("///")]
-          removed = len(rel_lines) - len(kept)
-          if removed != 6:
-              raise SystemExit(f"Expected to remove 6 invalid relationship description annotations; found {removed}.")
-          rel.write_text("\n".join(kept) + "\n", encoding="utf-8")
-          print(f"Removed {removed} unsupported relationship description annotations.")
+          import re
+          root = Path("package/SuperstoreRetail")
+          rel = (root / "SuperstoreRetail.SemanticModel/definition/relationships.tmdl").read_text(encoding="utf-8")
+          if re.search(r"(?m)^\s*///", rel):
+              raise SystemExit("Unsupported TMDL relationship description annotations found in source archive.")
+          if re.search(r"(?im)^\s*description\s*:", rel):
+              raise SystemExit("Unsupported description metadata found in a relationship declaration.")
+          if len(re.findall(r"(?m)^relationship\s+", rel)) != 6:
+              raise SystemExit("Expected exactly six relationship declarations.")
+          expr = (root / "SuperstoreRetail.SemanticModel/definition/expressions.tmdl").read_text(encoding="utf-8")
+          if "Set SourceFilePath to the full path of data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx" not in expr:
+              raise SystemExit("SourceWorkbook blank-path guard is missing.")
           PY
 
+      - name: Stage current code, docs, and generated synthetic workbook
+        shell: bash
+        run: |
+          set -euo pipefail
           for item in docs dax power-query scripts reports; do
             rm -rf "package/SuperstoreRetail/$item"
             cp -a "$item" package/SuperstoreRetail/
@@ -76,37 +73,80 @@ jobs:
           rm -rf package/SuperstoreRetail/data
           mkdir -p package/SuperstoreRetail/data/raw package/SuperstoreRetail/data/synthetic
           cp data/raw/README.md package/SuperstoreRetail/data/raw/README.md
-          cp -a data/synthetic/. package/SuperstoreRetail/data/synthetic/
+          cp data/synthetic/README.md package/SuperstoreRetail/data/synthetic/README.md
+          cp data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx package/SuperstoreRetail/data/synthetic/
           cp .gitattributes .gitignore package/SuperstoreRetail/
 
-          test -f package/SuperstoreRetail/SuperstoreRetail.pbip
-          test -f package/SuperstoreRetail/data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx
-          if find package -type f \( -iname '*.xlsx' -o -iname '*.xls' -o -iname '*.xlsm' \) ! -path '*/data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx' | grep -q .; then
-            echo 'Unexpected source/raw spreadsheet detected in release package.' >&2
-            exit 1
-          fi
-          if find package -type f -iname '*.pbix' | grep -q .; then
-            echo 'This source ZIP must not be mislabeled as a PBIX.' >&2
-            exit 1
-          fi
+          python - <<'PY'
+          from pathlib import Path
+          root = Path("package")
+          files = list(root.rglob("*"))
+          forbidden = [str(p) for p in files if p.is_file() and p.suffix.lower() in {".pbix", ".xls", ".xlsm"}]
+          workbooks = [p.relative_to(root).as_posix() for p in files if p.is_file() and p.suffix.lower() == ".xlsx"]
+          expected = ["SuperstoreRetail/data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx"]
+          if forbidden:
+              raise SystemExit("Forbidden raw or PBIX files: " + ", ".join(forbidden))
+          if workbooks != expected:
+              raise SystemExit(f"Unexpected workbook inventory: {workbooks}")
+          if not (root / "SuperstoreRetail/SuperstoreRetail.pbip").is_file():
+              raise SystemExit("PBIP entry point missing.")
+          PY
 
-      - name: Profile, validate, and create ZIP
+      - name: Profile, validate all code contracts, and remove build caches
         shell: bash
         run: |
           set -euo pipefail
           cd package/SuperstoreRetail
           python scripts/profile_workbook.py data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx --output reports/profile_run.json
           python scripts/validate_profile.py
+          python scripts/validate_semantic_behavior.py
           python scripts/validate_project_static.py
+          python scripts/validate_code_audit.py
           python -m py_compile scripts/*.py
+
+          python - <<'PY'
+          from pathlib import Path
+          root = Path(".")
+          for path in list(root.rglob("*")):
+              if path.is_dir() and path.name in {"__pycache__", ".pytest_cache", ".mypy_cache"}:
+                  import shutil
+                  shutil.rmtree(path, ignore_errors=True)
+              elif path.is_file() and path.suffix.lower() in {".pyc", ".pyo", ".tmp", ".bak"}:
+                  path.unlink(missing_ok=True)
+          PY
+
+          python scripts/validate_project_static.py
+          python scripts/validate_code_audit.py
           cd "$GITHUB_WORKSPACE"
+
+      - name: Create and inspect the final ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
           mkdir -p artifacts
           (cd package && zip -qr -9 "$GITHUB_WORKSPACE/artifacts/SuperstoreRetail-PBIP-project.zip" SuperstoreRetail)
           cp data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx artifacts/SuperstoreRetail_Synthetic_Data.xlsx
           sha256sum artifacts/SuperstoreRetail_Synthetic_Data.xlsx > artifacts/SuperstoreRetail_Synthetic_Data.xlsx.sha256
           unzip -t artifacts/SuperstoreRetail-PBIP-project.zip
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import re
+          archive = Path("artifacts/SuperstoreRetail-PBIP-project.zip")
+          with ZipFile(archive) as z:
+              names = z.namelist()
+              assert "SuperstoreRetail/SuperstoreRetail.pbip" in names, "PBIP entry point missing"
+              xlsx = [n for n in names if n.lower().endswith(".xlsx")]
+              assert xlsx == ["SuperstoreRetail/data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx"], xlsx
+              forbidden = [n for n in names if n.lower().endswith((".pbix", ".xls", ".xlsm", ".pyc", ".pyo", ".tmp", ".bak")) or "/__pycache__/" in n]
+              assert not forbidden, forbidden
+              rel = "SuperstoreRetail/SuperstoreRetail.SemanticModel/definition/relationships.tmdl"
+              rel_text = z.read(rel).decode("utf-8")
+              assert not re.search(r"(?m)^\s*///", rel_text), "Unsupported relationship annotations in ZIP"
+              assert not re.search(r"(?im)^\s*description\s*:", rel_text), "Relationship description metadata in ZIP"
+          print("PASS: final ZIP contains PBIP + one synthetic workbook and no forbidden artifacts or relationship descriptions.")
+          PY
           sha256sum artifacts/SuperstoreRetail-PBIP-project.zip > artifacts/SuperstoreRetail-PBIP-project.zip.sha256
-          cat artifacts/SuperstoreRetail-PBIP-project.zip.sha256
 
       - name: Retain the validated ZIP for independent verification
         uses: actions/upload-artifact@v4
@@ -116,18 +156,11 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Publish verified ZIP as a GitHub Release asset
+      - name: Publish verified ZIP and synthetic workbook as a GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
           TAG="pbip-source-${GITHUB_SHA:0:7}"
-          gh release create "$TAG" \
-            artifacts/SuperstoreRetail-PBIP-project.zip \
-            artifacts/SuperstoreRetail-PBIP-project.zip.sha256 \
-            artifacts/SuperstoreRetail_Synthetic_Data.xlsx \
-            artifacts/SuperstoreRetail_Synthetic_Data.xlsx.sha256 \
-            --target "$GITHUB_SHA" \
-            --title "Superstore Retail Power BI — PBIP + Synthetic Data" \
-            --notes "Fixed a TMDL compatibility issue: removed unsupported /// relationship descriptions. Includes the editable .pbip project and a fully synthetic Excel workbook matching the model's sheet/column schema; the workbook is also attached as a separate release asset. All included identities and transaction data are fictional and do not reproduce the original workbook. This is not a compiled PBIX. Power BI Desktop refresh, DAX runtime, visual rendering, interaction acceptance, and mobile-layout tests remain outstanding."
+          gh release create "$TAG" artifacts/SuperstoreRetail-PBIP-project.zip artifacts/SuperstoreRetail-PBIP-project.zip.sha256 artifacts/SuperstoreRetail_Synthetic_Data.xlsx artifacts/SuperstoreRetail_Synthetic_Data.xlsx.sha256 --target "$GITHUB_SHA" --title "Superstore Retail Power BI — Audited PBIP + Synthetic Data" --notes "Comprehensive static/code audit release. Includes editable PBIP source and fully synthetic Excel data. Checks: 33 profile assertions; 10 data-behavior checks across 1,328 dimension groups; DAX parity for 18 measures; Power Query parity for Orders, People, and Returns; PBIR field bindings, canvas bounds, and interaction matrix; TMDL relationship metadata; Python compilation/cache cleanup; final ZIP integrity. This is not a compiled PBIX. Power BI Desktop open/refresh, live DAX/Power Query execution, visual rendering, and real slicer/chart interaction tests remain outstanding."

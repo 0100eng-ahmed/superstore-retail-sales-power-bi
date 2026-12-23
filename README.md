@@ -81,8 +81,10 @@ python -m pip install -r requirements.txt
 python scripts/generate_synthetic_data.py
 python scripts/profile_workbook.py data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx --output reports/profile_run.json
 python scripts/validate_profile.py
+python scripts/validate_semantic_behavior.py
 python scripts/validate_project_static.py
+python scripts/validate_code_audit.py
 python -m py_compile scripts/*.py
 ```
 
-The automated checks validate the included synthetic workbook's profile, PBIP/PBIR JSON, TMDL inventory, and ZIP structure. They do not replace an actual refresh or interaction test in Power BI Desktop.
+The automated checks include 33 synthetic-data profile assertions, 10 data-behavior simulations across 1,328 dimension groups, 36 PBIP/PBIR JSON checks, TMDL schema and relationship checks, parity checks for all 18 DAX measures and all 3 Power Query scripts, report field-binding and interaction-matrix checks, Python compilation, and ZIP hygiene/integrity checks. They do not replace an actual refresh or interaction test in Power BI Desktop. See [CODE_AUDIT.md](docs/CODE_AUDIT.md) for the complete scope.

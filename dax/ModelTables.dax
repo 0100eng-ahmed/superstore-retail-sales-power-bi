@@ -1,5 +1,7 @@
-// Create these calculated tables only after Power Query tables are loaded and validated.
-// Model tables: Orders, Returns, People.
+// Reference DAX equivalents of the four dimension tables currently embedded
+// as Power Query partitions in the PBIP TMDL model.
+// These are for review/rebuilding only. Do not create duplicate tables in the
+// already-built project. Keep output columns aligned with the TMDL definitions.
 
 DimDate =
 VAR MinOrderDate = MINX ( ALL ( Orders ), Orders[Order Date] )
@@ -16,8 +18,7 @@ RETURN
         "Month", FORMAT ( [Date], "MMM" ),
         "Year-Month", FORMAT ( [Date], "yyyy-MM" ),
         "YearMonthSort", YEAR ( [Date] ) * 100 + MONTH ( [Date] ),
-        "Day", DAY ( [Date] ),
-        "Weekday", FORMAT ( [Date], "ddd" )
+        "Day", DAY ( [Date] )
     )
 
 DimCustomer =
@@ -31,14 +32,14 @@ DISTINCT (
 )
 
 DimOrder =
-VAR OrderKeys = DISTINCT ( SELECTCOLUMNS ( Orders, "Order ID", Orders[Order ID] ) )
+VAR OrderKeys =
+    DISTINCT ( SELECTCOLUMNS ( Orders, "Order ID", Orders[Order ID] ) )
 RETURN
     ADDCOLUMNS (
         OrderKeys,
         "Order Date", CALCULATE ( SELECTEDVALUE ( Orders[Order Date] ) ),
         "Customer ID", CALCULATE ( SELECTEDVALUE ( Orders[Customer ID] ) ),
         "Ship Mode", CALCULATE ( SELECTEDVALUE ( Orders[Ship Mode] ) ),
-        "Segment", CALCULATE ( SELECTEDVALUE ( Orders[Segment] ) ),
         "Region", CALCULATE ( SELECTEDVALUE ( Orders[Region] ) ),
         "State", CALCULATE ( SELECTEDVALUE ( Orders[State] ) ),
         "Postal Code", CALCULATE ( SELECTEDVALUE ( Orders[Postal Code] ) )
@@ -56,8 +57,9 @@ DISTINCT (
     )
 )
 
-// After creation:
+// After manually recreating dimensions from these DAX alternatives:
 // 1) Mark DimDate as the date table using DimDate[Date].
 // 2) Sort DimDate[Month] by DimDate[Month Number].
 // 3) Sort DimDate[Year-Month] by DimDate[YearMonthSort].
-// 4) Create the relationships listed in docs/SEMANTIC_MODEL.md.
+// 4) Recreate the six active, single-direction relationships in docs/SEMANTIC_MODEL.md.
+// 5) Re-run the static and Power BI Desktop runtime acceptance tests.

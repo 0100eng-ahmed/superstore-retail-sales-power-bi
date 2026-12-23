@@ -1,17 +1,18 @@
-// Add these measures after loading the Orders and Returns tables and creating the documented relationships.
-// Amount format strings intentionally omit a currency symbol until the source currency is confirmed.
+// Reference snapshot of the measures embedded in
+// SuperstoreRetail.SemanticModel/definition/tables/Orders.tmdl.
+// The PBIP model already contains these measures. Do not add them a second time
+// unless you are rebuilding the semantic model from scratch.
 
-// 01 - Base Measures
-Sales =
+// 01 - Core sales and profit
+Total Sales =
 SUM ( Orders[Sales] )
 
-Profit =
+Total Profit =
 SUM ( Orders[Profit] )
 
 Quantity Sold =
 SUM ( Orders[Quantity] )
 
-// 02 - Core KPIs
 Order Count =
 DISTINCTCOUNT ( Orders[Order ID] )
 
@@ -19,75 +20,72 @@ Customer Count =
 DISTINCTCOUNT ( Orders[Customer ID] )
 
 Profit Margin =
-DIVIDE ( [Profit], [Sales] )
+DIVIDE ( [Total Profit], [Total Sales] )
 
 Average Order Value =
-DIVIDE ( [Sales], [Order Count] )
+DIVIDE ( [Total Sales], [Order Count] )
 
-Units per Order =
-DIVIDE ( [Quantity Sold], [Order Count] )
-
-Sales per Customer =
-DIVIDE ( [Sales], [Customer Count] )
-
-// 03 - Returns Analysis
+// 02 - Return analysis
 Returned Orders =
-VAR VisibleOrders =
+VAR VisibleOrderIDs =
     VALUES ( Orders[Order ID] )
 RETURN
     CALCULATE (
         DISTINCTCOUNT ( Returns[Order ID] ),
-        TREATAS ( VisibleOrders, Returns[Order ID] )
+        TREATAS ( VisibleOrderIDs, Returns[Order ID] )
     )
 
 Return Rate =
 DIVIDE ( [Returned Orders], [Order Count] )
 
-// 04 - Time Intelligence (requires a marked, contiguous DimDate table)
-Sales PY =
-CALCULATE ( [Sales], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+// 03 - Time intelligence (DimDate is continuous and relates to DimOrder[Order Date])
+Total Sales PY =
+CALCULATE ( [Total Sales], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
 
 Sales YoY Change =
-[Sales] - [Sales PY]
+[Total Sales] - [Total Sales PY]
 
 Sales YoY Growth =
-DIVIDE ( [Sales YoY Change], [Sales PY] )
+DIVIDE ( [Sales YoY Change], [Total Sales PY] )
 
-Profit PY =
-CALCULATE ( [Profit], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+Total Profit PY =
+CALCULATE ( [Total Profit], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
 
 Profit YoY Change =
-[Profit] - [Profit PY]
+[Total Profit] - [Total Profit PY]
 
 Profit YoY Growth =
-DIVIDE ( [Profit YoY Change], [Profit PY] )
+DIVIDE ( [Profit YoY Change], [Total Profit PY] )
 
-// 05 - Data Quality / Diagnostics
-Loss-Making Order Lines =
-CALCULATE (
-    COUNTROWS ( Orders ),
-    Orders[Profit] < 0
-)
-
-Loss Amount =
-CALCULATE (
-    [Profit],
-    Orders[Profit] < 0
-)
-
+// 04 - Product and data-quality analysis
 Distinct Product Variants =
 DISTINCTCOUNT ( Orders[Product Variant Key] )
 
-// Recommended format strings:
-// Sales, Profit, Average Order Value, Sales per Customer, Sales PY, Sales YoY Change,
-// Profit PY, Profit YoY Change, Loss Amount: #,0.00;(#,0.00);-
-// Profit Margin, Return Rate, Sales YoY Growth, Profit YoY Growth: 0.0%;(0.0%);-
-// Quantity Sold, Order Count, Customer Count, Returned Orders, Loss-Making Order Lines,
-// Distinct Product Variants: #,0
-// Units per Order: #,0.0
-//
-// Validation notes:
-// - Reconcile Sales/Profit/Quantity to source totals under identical filter context.
-// - Test Return Rate with date, customer, region, category and product-variant selections.
-// - Product selections must flow through Orders and be projected to Returns by TREATAS.
-// - Time-intelligence measures remain CONDITIONAL until DimDate relationships and marking are verified.
+Loss-Making Order Lines =
+CALCULATE ( COUNTROWS ( Orders ), Orders[Profit] < 0 )
+
+// 05 - Presentation-only HTML KPI strip. This is not an analytical chart and
+// does not implement HTML/SVG mark selection or cross-filtering.
+HTML Executive KPI Strip =
+VAR SalesText = FORMAT ( [Total Sales], "#,##0" )
+VAR ProfitText = FORMAT ( [Total Profit], "#,##0" )
+VAR MarginText = FORMAT ( [Profit Margin], "0.0%" )
+VAR OrdersText = FORMAT ( [Order Count], "#,##0" )
+VAR CustomersText = FORMAT ( [Customer Count], "#,##0" )
+VAR ReturnsText = FORMAT ( [Return Rate], "0.0%" )
+VAR CardBase = "background:#FFFFFF;border:1px solid #E3EAF2;border-left:3px solid #1C5D88;border-radius:12px;padding:9px 12px;box-sizing:border-box;min-width:0;display:flex;flex-direction:column;justify-content:center;"
+RETURN
+    "<div style='display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;width:100%;height:100%;font-family:Segoe UI,Arial,sans-serif;box-sizing:border-box;'>"
+    & "<div style='" & CardBase & "'><div style='font-size:9px;font-weight:600;letter-spacing:.6px;color:#64748B;margin-bottom:5px;'>TOTAL SALES</div><div style='font-size:20px;font-weight:700;color:#17324D;white-space:nowrap;'>" & SalesText & "</div></div>"
+    & "<div style='" & CardBase & "'><div style='font-size:9px;font-weight:600;letter-spacing:.6px;color:#64748B;margin-bottom:5px;'>TOTAL PROFIT</div><div style='font-size:20px;font-weight:700;color:#2A806D;white-space:nowrap;'>" & ProfitText & "</div></div>"
+    & "<div style='" & CardBase & "'><div style='font-size:9px;font-weight:600;letter-spacing:.6px;color:#64748B;margin-bottom:5px;'>PROFIT MARGIN</div><div style='font-size:20px;font-weight:700;color:#17324D;white-space:nowrap;'>" & MarginText & "</div></div>"
+    & "<div style='" & CardBase & "'><div style='font-size:9px;font-weight:600;letter-spacing:.6px;color:#64748B;margin-bottom:5px;'>ORDERS</div><div style='font-size:20px;font-weight:700;color:#17324D;white-space:nowrap;'>" & OrdersText & "</div></div>"
+    & "<div style='" & CardBase & "'><div style='font-size:9px;font-weight:600;letter-spacing:.6px;color:#64748B;margin-bottom:5px;'>CUSTOMERS</div><div style='font-size:20px;font-weight:700;color:#17324D;white-space:nowrap;'>" & CustomersText & "</div></div>"
+    & "<div style='" & CardBase & "'><div style='font-size:9px;font-weight:600;letter-spacing:.6px;color:#64748B;margin-bottom:5px;'>RETURN RATE</div><div style='font-size:20px;font-weight:700;color:#B65A4A;white-space:nowrap;'>" & ReturnsText & "</div></div>"
+    & "</div>"
+
+// Format string reference:
+// Amounts: #,##0.00;(#,##0.00);-
+// Ratios: 0.0%;(0.0%);-
+// Counts: #,##0
+// No currency symbol is used because the workbook does not declare a currency.
