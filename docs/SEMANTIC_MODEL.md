@@ -20,6 +20,8 @@ The fact grain is order line. `Orders[Row ID]` is unique. `Orders[Order ID]` rep
 
 The current TMDL defines six active, single-direction relationships. Filters flow from dimensions to the fact/order tables. `Orders` and `Returns` are not directly related; both connect to `DimOrder`.
 
+**TMDL compatibility note:** Do not place triple-slash (`///`) description annotations immediately above relationship declarations. TMDL turns those annotations into a `description` property, which `SingleColumnRelationship` does not support and which prevents this PBIP from loading. The package build strips these annotations from `relationships.tmdl`; the relationship intent is documented in this file instead.
+
 | One-side dimension | Many-side table | Relationship |
 |---|---|---|
 | `DimDate[Date]` | `DimOrder[Order Date]` | Order-date relationship |

@@ -50,6 +50,18 @@ jobs:
           if old not in text:
               raise SystemExit("Expected SourceWorkbook expression was not found; stop rather than silently skipping the patch.")
           p.write_text(text.replace(old, new), encoding="utf-8")
+
+          # TMDL /// doc-comments become object descriptions. SingleColumnRelationship
+          # has no Description property, so strip these six annotations. Relationship
+          # explanations are retained in docs/SEMANTIC_MODEL.md instead.
+          rel = Path("package/SuperstoreRetail/SuperstoreRetail.SemanticModel/definition/relationships.tmdl")
+          rel_lines = rel.read_text(encoding="utf-8").splitlines()
+          kept = [line for line in rel_lines if not line.lstrip().startswith("///")]
+          removed = len(rel_lines) - len(kept)
+          if removed != 6:
+              raise SystemExit(f"Expected to remove 6 invalid relationship description annotations; found {removed}.")
+          rel.write_text("\n".join(kept) + "\n", encoding="utf-8")
+          print(f"Removed {removed} unsupported relationship description annotations.")
           PY
 
           for item in docs dax power-query scripts reports; do
@@ -118,4 +130,4 @@ jobs:
             artifacts/SuperstoreRetail_Synthetic_Data.xlsx.sha256 \
             --target "$GITHUB_SHA" \
             --title "Superstore Retail Power BI — PBIP + Synthetic Data" \
-            --notes "Verified PBIP source package. Includes the editable .pbip project and a fully synthetic Excel workbook matching the model's sheet/column schema; the workbook is also attached as a separate release asset. All included identities and transaction data are fictional and do not reproduce the original workbook. This is not a compiled PBIX. Power BI Desktop refresh, DAX runtime, visual rendering, interaction acceptance, and mobile-layout tests remain outstanding."
+            --notes "Fixed a TMDL compatibility issue: removed unsupported /// relationship descriptions. Includes the editable .pbip project and a fully synthetic Excel workbook matching the model's sheet/column schema; the workbook is also attached as a separate release asset. All included identities and transaction data are fictional and do not reproduce the original workbook. This is not a compiled PBIX. Power BI Desktop refresh, DAX runtime, visual rendering, interaction acceptance, and mobile-layout tests remain outstanding."
