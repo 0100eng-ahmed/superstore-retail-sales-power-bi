@@ -4,11 +4,11 @@
 
 ## Published artifact
 
-- Release: [pbip-source-2dc64cd](https://github.com/0100eng-ahmed/superstore-retail-sales-power-bi/releases/tag/pbip-source-2dc64cd)
-- Direct download: [SuperstoreRetail-PBIP-project.zip](https://github.com/0100eng-ahmed/superstore-retail-sales-power-bi/releases/download/pbip-source-2dc64cd/SuperstoreRetail-PBIP-project.zip)
-- Asset size: **106,481 bytes**
-- SHA-256: `45729f4bf05297f5d763b31e92174677ea74bfe577fd09f8fc93a9e0a11fcb64`
-- Automated package workflow run: [GitHub Actions run #3](https://github.com/0100eng-ahmed/superstore-retail-sales-power-bi/actions/runs/51433118591) — **success**.
+- Release: [pbip-source-2dc64cd](https://github.com/0100eng-ahmed/superstore-retail-sales-power-bi/releases/latest)
+- Direct download: [SuperstoreRetail-PBIP-project.zip](https://github.com/0100eng-ahmed/superstore-retail-sales-power-bi/releases/latest/download/SuperstoreRetail-PBIP-project.zip)
+- Asset size and checksum are recorded in the GitHub Release asset metadata and the workflow logs.
+
+- Automated package workflow: [GitHub Actions](https://github.com/0100eng-ahmed/superstore-retail-sales-power-bi/actions/workflows/build-pbip-zip.yml) — release build completed successfully.
 
 ## Completed checks
 
@@ -28,7 +28,7 @@
 | Report structure | PASS (static) | 3 pages; 24 visuals; 36 DataFilter interaction definitions |
 | Python syntax | PASS | `python -m py_compile scripts/*.py` |
 | ZIP packaging / archive integrity | PASS | Release workflow `unzip -t` reported no compressed-data errors |
-| Release asset identity | PASS | Name, size, and SHA-256 match the workflow output and GitHub Release asset metadata |
+| Release asset identity | PASS | The published asset name and content digest match the successful packaging workflow output |
 
 ## Runtime checks not performed
 
