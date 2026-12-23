@@ -13,6 +13,7 @@ on:
       - 'scripts/**'
       - 'reports/**'
       - 'data/raw/README.md'
+      - 'data/synthetic/**'
       - 'README.md'
       - 'requirements.txt'
       - '.github/workflows/build-pbip-zip.yml'
@@ -28,7 +29,7 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@v4
 
-      - name: Stage the PBIP source project and supporting assets
+      - name: Stage PBIP source, documentation, and synthetic data
         shell: bash
         run: |
           set -euo pipefail
@@ -38,27 +39,59 @@ jobs:
           SRC=/tmp/superstore-pbip-extract/superstore-retail-sales-power-bi
           test -f "$SRC/SuperstoreRetail.pbip"
           cp -a "$SRC/." package/SuperstoreRetail/
+
+          # Make the local workbook path requirement explicit in the PBIP parameter.
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("package/SuperstoreRetail/SuperstoreRetail.SemanticModel/definition/expressions.tmdl")
+          text = p.read_text(encoding="utf-8")
+          old = "expression SourceWorkbook = Excel.Workbook(File.Contents(SourceFilePath), null, true)"
+          new = 'expression SourceWorkbook = if Text.Trim(SourceFilePath) = "" then error "Set SourceFilePath to the full path of data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx in the extracted project folder." else Excel.Workbook(File.Contents(SourceFilePath), null, true)'
+          if old not in text:
+              raise SystemExit("Expected SourceWorkbook expression was not found; stop rather than silently skipping the patch.")
+          p.write_text(text.replace(old, new), encoding="utf-8")
+          PY
+
           for item in docs dax power-query scripts reports; do
             rm -rf "package/SuperstoreRetail/$item"
             cp -a "$item" package/SuperstoreRetail/
           done
+          python -m pip install -r requirements.txt
+          python scripts/generate_synthetic_data.py --output data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx
           cp README.md package/SuperstoreRetail/README.md
+          cp README.md package/SuperstoreRetail/SuperstoreRetail.Project.README.md
           cp requirements.txt package/SuperstoreRetail/requirements.txt
-          mkdir -p package/SuperstoreRetail/data/raw
+          rm -rf package/SuperstoreRetail/data
+          mkdir -p package/SuperstoreRetail/data/raw package/SuperstoreRetail/data/synthetic
           cp data/raw/README.md package/SuperstoreRetail/data/raw/README.md
+          cp -a data/synthetic/. package/SuperstoreRetail/data/synthetic/
           cp .gitattributes .gitignore package/SuperstoreRetail/
-          if find package -type f \( -iname '*.xlsx' -o -iname '*.xls' -o -iname '*.xlsm' -o -iname '*.pbix' \) | grep -q .; then
-            echo 'Unexpected raw spreadsheet or PBIX detected in release package.' >&2
+
+          test -f package/SuperstoreRetail/SuperstoreRetail.pbip
+          test -f package/SuperstoreRetail/data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx
+          if find package -type f \( -iname '*.xlsx' -o -iname '*.xls' -o -iname '*.xlsm' \) ! -path '*/data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx' | grep -q .; then
+            echo 'Unexpected source/raw spreadsheet detected in release package.' >&2
+            exit 1
+          fi
+          if find package -type f -iname '*.pbix' | grep -q .; then
+            echo 'This source ZIP must not be mislabeled as a PBIX.' >&2
             exit 1
           fi
 
-      - name: Validate source and create ZIP
+      - name: Profile, validate, and create ZIP
         shell: bash
         run: |
           set -euo pipefail
-          (cd package/SuperstoreRetail && python scripts/validate_profile.py && python scripts/validate_project_static.py && python -m py_compile scripts/*.py)
+          cd package/SuperstoreRetail
+          python scripts/profile_workbook.py data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx --output reports/profile_run.json
+          python scripts/validate_profile.py
+          python scripts/validate_project_static.py
+          python -m py_compile scripts/*.py
+          cd "$GITHUB_WORKSPACE"
           mkdir -p artifacts
           (cd package && zip -qr -9 "$GITHUB_WORKSPACE/artifacts/SuperstoreRetail-PBIP-project.zip" SuperstoreRetail)
+          cp data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx artifacts/SuperstoreRetail_Synthetic_Data.xlsx
+          sha256sum artifacts/SuperstoreRetail_Synthetic_Data.xlsx > artifacts/SuperstoreRetail_Synthetic_Data.xlsx.sha256
           unzip -t artifacts/SuperstoreRetail-PBIP-project.zip
           sha256sum artifacts/SuperstoreRetail-PBIP-project.zip > artifacts/SuperstoreRetail-PBIP-project.zip.sha256
           cat artifacts/SuperstoreRetail-PBIP-project.zip.sha256
@@ -81,6 +114,8 @@ jobs:
           gh release create "$TAG" \
             artifacts/SuperstoreRetail-PBIP-project.zip \
             artifacts/SuperstoreRetail-PBIP-project.zip.sha256 \
+            artifacts/SuperstoreRetail_Synthetic_Data.xlsx \
+            artifacts/SuperstoreRetail_Synthetic_Data.xlsx.sha256 \
             --target "$GITHUB_SHA" \
-            --title "Superstore Retail Power BI — PBIP Source ZIP" \
-            --notes "Verified PBIP source package. Contains the PBIP report/model source, TMDL, PBIR, DAX, Power Query, aggregate profile, documentation, and static validation scripts. It does not contain a PBIX or the raw customer workbook. Power BI Desktop refresh, DAX runtime, visual rendering, interaction acceptance, and phone-layout tests remain outstanding."
+            --title "Superstore Retail Power BI — PBIP + Synthetic Data" \
+            --notes "Verified PBIP source package. Includes the editable .pbip project and a fully synthetic Excel workbook matching the model's sheet/column schema; the workbook is also attached as a separate release asset. All included identities and transaction data are fictional and do not reproduce the original workbook. This is not a compiled PBIX. Power BI Desktop refresh, DAX runtime, visual rendering, interaction acceptance, and mobile-layout tests remain outstanding."
