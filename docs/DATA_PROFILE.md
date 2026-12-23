@@ -1,6 +1,6 @@
 # Dataset profile
 
-**Source:** `1- Raw Data - Business Data Set.xlsx` (local user-provided workbook).  
+**Source:** `1- Raw Data - Business Data Set(2).xlsx` (local user-provided workbook).  
 **Profiling scope:** Full used ranges across all three sheets.  
 **Method:** Read the workbook's OOXML worksheet data and inspect every populated row; no row-level customer data is published in this repository.
 
