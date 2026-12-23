@@ -62,6 +62,14 @@ jobs:
           sha256sum artifacts/SuperstoreRetail-PBIP-project.zip > artifacts/SuperstoreRetail-PBIP-project.zip.sha256
           cat artifacts/SuperstoreRetail-PBIP-project.zip.sha256
 
+      - name: Retain the validated ZIP for independent verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: SuperstoreRetail-PBIP-package
+          path: artifacts/SuperstoreRetail-PBIP-project.zip
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Publish verified ZIP as a GitHub Release asset
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
