@@ -1,8 +1,15 @@
 # Superstore Retail Sales — Power BI Analytics
 
-An end-to-end Power BI analytics project based on the supplied U.S. retail Superstore workbook. The project is being built around verified source data, a documented semantic model, reviewed DAX definitions, and an executive dashboard with tested Power BI interactions.
+An end-to-end Power BI analytics project based on the supplied U.S. retail Superstore workbook. The project is built around verified source data, a documented semantic model, reviewed DAX definitions, and an executive dashboard source with native Power BI charts and explicit interaction definitions.
 
-> **Current release status: PARTIAL — PBIX RELEASE GATE NOT PASSED.** The repository has been bootstrapped and the source workbook has been profiled. A real `.pbix` has not been generated or tested. The current build environment does not include Power BI Desktop or a verified PBIX conversion runtime. No PBIX placeholder or renamed source artifact will be presented as a PBIX.
+> **Current status: PARTIAL — PBIX RELEASE GATE NOT PASSED.** The PBIP source project has been generated and statically validated. A real `.pbix` has not been generated, opened, refreshed, or tested. The current build environment does not include Power BI Desktop or a verified PBIX conversion runtime. No PBIX placeholder or renamed source archive is presented as a PBIX.
+
+## Download the source project
+
+- **[Download the complete PBIP project + scripts + documentation](artifacts/SuperstoreRetail-PBIP-complete-source.tar.gz)** — full source package, including the PBIP project, TMDL model, PBIR report, Power Query, DAX, validators, and documentation.
+- [Download the PBIP project archive only](artifacts/SuperstoreRetail-PBIP-project.tar.gz) — the generated Power BI project package without the full supporting project repository.
+
+Extract the archive before opening the `.pbip` file in Power BI Desktop. The source project is **not** a PBIX file. It requires Power BI Desktop for model/report runtime validation and the final Save As `.pbix` step.
 
 ## Dataset at a glance
 
@@ -31,28 +38,32 @@ See [the full data profile](docs/DATA_PROFILE.md) and [data-quality findings](do
 
 No unusual rows are silently deleted. Full treatment is recorded in the quality report.
 
-## Project scope
+## Implemented PBIP source
 
-- Preserve the original workbook locally and keep row-level customer data out of the public repository.
-- Reproducible Power Query transformations and a documented cleaning log.
-- Validated order-line grain, candidate semantic model, relationships, and date strategy.
-- Maintainable DAX measure library with calculation and filter-context notes.
-- Executive Power BI dashboard using HTML Content for custom presentation where appropriate and genuine data-bound/native chart interactions where tested.
-- Independent desktop and mobile layouts, slicer/chart QA, refresh/reopen tests, and PBIX release publishing.
+The generated report source contains:
+
+- **7 semantic-model tables** and **6 single-direction relationships**.
+- **3 report pages:** Executive Overview, Product Performance, and Regional & Returns.
+- **24 report visuals**, including an HTML Content Secure executive KPI strip, native Power BI KPI card, native analytic charts, and native slicers.
+- **36 explicit source-to-target DataFilter interaction definitions** between relevant report visuals.
+- A premium light executive theme, shared Power Query workbook parameter, and DAX calculations for sales, profit, margins, order/customer counts, returns, and time intelligence.
+
+The analytical data marks use native Power BI charts so selecting a bar/point can use the report's normal selection/filter mechanism. HTML Content is used for presentation, not as a fake click-handler chart. The HTML Content Secure edition is referenced in the PBIR source, but the visual's installation, rendering, and Context/cross-filter settings must still be confirmed in the target Power BI Desktop runtime.
 
 ## Repository map
 
 - `docs/` — data profile, data-quality findings, semantic model, dashboard specification, HTML Content implementation notes, validation status.
-- `power-query/` — reproducible Power Query M query definitions.
+- `power-query/` — reusable Power Query M query definitions.
 - `dax/` — calculated-table and measure definitions.
 - `reports/` — aggregate-only findings; no customer-level records.
 - `data/raw/` — local-only source workbook location (ignored by Git).
+- `artifacts/` — downloadable PBIP source archives.
 
 ## HTML Content direction
 
-The project uses the official HTML Content visual by Daniel Marsh-Patrick as a candidate for custom presentation. The current 2.0 documentation describes two editions: Regular and Secure. Context-enabled data rows can cross-filter other visuals when the Context data role contains suitable fields and the visual's cross-filter property is enabled. A single-measure HTML string does not provide individual data-row context. See [HTML Content implementation notes](docs/HTML_CONTENT_IMPLEMENTATION.md) and [dashboard interaction requirements](docs/DASHBOARD_SPEC.md).
+The project uses the official HTML Content visual by Daniel Marsh-Patrick for custom presentation. The current 2.0 documentation describes Regular and Secure editions. Context-enabled data rows can cross-filter other visuals when the Context data role contains suitable fields and the visual's cross-filter property is enabled. A single-measure HTML string does not provide individual data-row context. See [HTML Content implementation notes](docs/HTML_CONTENT_IMPLEMENTATION.md) and [dashboard interaction requirements](docs/DASHBOARD_SPEC.md).
 
-No edition is claimed as installed or tested until inspected in the target Power BI Desktop environment. Native Power BI slicers remain the filter controls. Every required data-mark interaction must pass end-to-end tests.
+No edition is claimed as installed or runtime-tested until inspected in the target Power BI Desktop environment. Native Power BI slicers remain the filter controls. Every required data-mark interaction must pass end-to-end tests.
 
 ## Privacy and licensing
 
@@ -60,15 +71,35 @@ The supplied workbook is not committed. It contains customer names and row-level
 
 ## Open the project
 
-1. Keep a local copy of the source workbook and place it in `data/raw/`.
-2. In Power BI Desktop, create a text parameter named `SourceFilePath` containing the workbook's full local path.
-3. Apply the M queries under `power-query/` and validate the Power Query outputs.
-4. Create the relationships documented in [the semantic model design](docs/SEMANTIC_MODEL.md).
-5. Add calculated tables and measures under `dax/` only after the source tables and relationships are validated.
-6. Implement the pages and interaction requirements in [the dashboard specification](docs/DASHBOARD_SPEC.md).
-7. Complete every required test in [the validation checklist](docs/VALIDATION_STATUS.md) before publishing.
+1. Download and extract the complete PBIP source package.
+2. Keep a local copy of the source workbook and place it in `data/raw/`.
+3. Open the `.pbip` file in Power BI Desktop.
+4. Set the text parameter `SourceFilePath` to the full local workbook path.
+5. Refresh Power Query and verify all row counts and key tests.
+6. Inspect the model relationships and date table; resolve the documented Product ID and Ship Date quality issues before enabling affected analyses.
+7. Confirm the HTML Content Secure visual is available; verify rendering and sanitizer diagnostics.
+8. Test native chart selections, clear-selection, combined slicers, and the interaction matrix.
+9. Validate the phone layout separately; the mobile layout has not yet been authored/runtime-checked.
+10. Save As a real `.pbix`, close and reopen it, refresh, and complete the release checklist before publishing.
 
-## Validation and release
+## Static validation results
+
+The checked-in project validator has passed:
+
+| Check | Result |
+|---|---|
+| PBIP/PBIR JSON parsing | PASS — 36 files |
+| Semantic model structure | PASS — 7 TMDL tables |
+| Relationship checks | PASS — 6 one-direction relationships |
+| Visuals and references | PASS — 3 pages / 24 visuals |
+| Cross-filter definitions | PASS — 36 explicit DataFilter interactions |
+| HTML Content Secure binding | PASS — source configuration check |
+| Source workbook profile | PASS — 16/16 checks |
+| Source workbook privacy scan | PASS — raw XLSX excluded from the source package |
+
+These are **static source checks**, not Power BI Desktop runtime tests.
+
+## Final release checklist
 
 | Check | Status |
 |---|---|
@@ -77,12 +108,15 @@ The supplied workbook is not committed. It contains customer names and row-level
 | Returns-to-orders key match | PASS |
 | Product ID-to-name mapping | FAIL / unresolved |
 | Ship Date parsing | FAIL / unresolved |
+| PBIP/PBIR JSON static validation | PASS |
+| TMDL static structure / relationship references | PASS |
 | Power Query M runtime | NOT TESTED |
 | DAX and semantic model runtime | NOT TESTED |
-| HTML Content rendering and cross-filtering | NOT TESTED |
+| HTML Content installed / rendering | NOT TESTED |
 | Native slicer and chart interactions | NOT TESTED |
-| Desktop and mobile layouts | NOT TESTED |
-| PBIX generation, reopen, and refresh | NOT TESTED / blocked |
+| Desktop layout visual review | NOT TESTED |
+| Mobile layout | NOT TESTED / not authored |
+| PBIX generation, reopen, and refresh | BLOCKED / NOT TESTED |
 | GitHub PBIX release and direct download verification | NOT TESTED |
 
-A PBIX link will be added only after a real `.pbix` is generated, reopened, validated, uploaded, and its exact download is verified. PBIP, source code, JSON, screenshots, or ZIP files are not substitutes for that deliverable.
+A PBIX link will be added only after a real `.pbix` is generated, reopened, validated, uploaded, and its exact download is verified. PBIP, source code, JSON, screenshots, or ZIP/TAR archives are not substitutes for that deliverable.
