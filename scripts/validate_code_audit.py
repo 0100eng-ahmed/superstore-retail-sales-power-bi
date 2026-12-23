@@ -85,7 +85,7 @@ def find_unquoted_punctuated_field_access(text: str) -> list[str]:
     """
     text = re.sub(r"(?m)^\s*//[^\n]*", "", text)
     # Mask normal text literals. A quoted identifier remains recognizable by '#'.
-    text = re.sub(r"(?m)^\s*//[^\n]*", "", text)
+    text = re.sub(r'"(?:[^"]|"")*"', '""', text)
     problems: list[str] = []
     for match in re.finditer(r"\[([^\[\]]*)\]", text):
         field = match.group(1).strip()
