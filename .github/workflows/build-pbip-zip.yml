@@ -67,7 +67,33 @@ jobs:
               expr_path.write_text(expr, encoding="utf-8")
           elif "Set SourceFilePath to the full path of data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx" not in expr:
               raise SystemExit("SourceWorkbook blank-path guard is missing.")
-          print(f"PASS: removed {removed} unsupported relationship description annotations and verified SourceFilePath guard.")
+          # Normalize M identifiers and digit tests in legacy embedded partitions.
+          dim_product_path = root / "SuperstoreRetail.SemanticModel/definition/tables/DimProductVariant.tmdl"
+          dim_product = dim_product_path.read_text(encoding="utf-8")
+          old_field = 'List.Distinct([Sub-Category])'
+          new_field = 'List.Distinct([#"Sub-Category"])'
+          field_count = dim_product.count(old_field)
+          if field_count not in {0, 1}:
+              raise SystemExit(f"Unexpected unquoted Sub-Category identifier count: {field_count}")
+          if field_count:
+              dim_product = dim_product.replace(old_field, new_field)
+              dim_product_path.write_text(dim_product, encoding="utf-8")
+          if new_field not in dim_product:
+              raise SystemExit("Quoted Sub-Category field identifier is missing from DimProductVariant partition.")
+
+          orders_path = root / "SuperstoreRetail.SemanticModel/definition/tables/Orders.tmdl"
+          orders_m = orders_path.read_text(encoding="utf-8")
+          old_digits = 'Text.Remove(Text.Trim(_), {"0".."9"})'
+          new_digits = 'Text.Remove(Text.Trim(_), Text.ToList("0123456789"))'
+          digit_count = orders_m.count(old_digits)
+          if digit_count not in {0, 1}:
+              raise SystemExit(f"Unexpected postal digit-range expression count: {digit_count}")
+          if digit_count:
+              orders_m = orders_m.replace(old_digits, new_digits)
+              orders_path.write_text(orders_m, encoding="utf-8")
+          if new_digits not in orders_m:
+              raise SystemExit("Explicit digit character list is missing from Orders partition.")
+          print(f"PASS: removed {removed} unsupported TMDL relationship descriptions; normalized {field_count} invalid M field identifier(s) and {digit_count} digit-range expression(s); verified SourceFilePath guard.")
           PY
 
       - name: Stage current code, docs, and generated synthetic workbook
