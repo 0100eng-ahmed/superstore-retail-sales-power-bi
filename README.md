@@ -6,10 +6,10 @@ An end-to-end Power BI analytics project based on the supplied U.S. retail Super
 
 ## Download the source project
 
-- **[Download the complete PBIP project + scripts + documentation](artifacts/SuperstoreRetail-PBIP-complete-source.tar.gz)** — full source package, including the PBIP project, TMDL model, PBIR report, Power Query, DAX, validators, and documentation.
-- [Download the PBIP project archive only](artifacts/SuperstoreRetail-PBIP-project.tar.gz) — the generated Power BI project package without the full supporting project repository.
+- **[Download the generated PBIP project](artifacts/SuperstoreRetail-PBIP-project.tar.xz)** — report, semantic model, TMDL definitions, theme, and project README.
+- Supporting Power Query, DAX, data profile, model notes, dashboard specification, and validation status are also available in the repository folders below.
 
-Extract the archive before opening the `.pbip` file in Power BI Desktop. The source project is **not** a PBIX file. It requires Power BI Desktop for model/report runtime validation and the final Save As `.pbix` step.
+Extract the `.tar.xz` archive with 7-Zip or another XZ-capable archive tool, then open `SuperstoreRetail.pbip` in Power BI Desktop. The source project is **not** a PBIX file. It requires Power BI Desktop for model/report runtime validation and the final Save As `.pbix` step.
 
 ## Dataset at a glance
 
