@@ -5,6 +5,7 @@ An end-to-end Power BI report source package built around a **fully synthetic Su
 > **Data disclosure:** The included Excel file is generated synthetic demo data. Customer names, IDs, orders, products, managers, locations, sales, quantities, discounts, profits, and return rows are fictional. They are not the original uploaded workbook and must not be presented as original business results.
 >
 > **Project format:** The download contains a `.pbip` project, not a compiled `.pbix` file. Power BI Desktop runtime refresh, report rendering, and actual interactions still require validation in Power BI Desktop.
+> **TMDL compatibility:** Relationship objects are emitted without `///` description annotations. In TMDL, `///` becomes a model-object description, but a `SingleColumnRelationship` does not support that property; relationship explanations are kept in the documentation instead.
 
 ## Download
 
