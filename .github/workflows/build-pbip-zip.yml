@@ -3,6 +3,7 @@ name: Build and publish PBIP ZIP
 on:
   push:
     branches:
+      - main
       - project-foundation
     paths:
       - 'artifacts/SuperstoreRetail-PBIP-project.tar.xz'
