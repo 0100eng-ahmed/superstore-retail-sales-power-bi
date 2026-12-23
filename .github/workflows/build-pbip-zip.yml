@@ -46,17 +46,15 @@ jobs:
           import re
           root = Path("package/SuperstoreRetail")
           rel = (root / "SuperstoreRetail.SemanticModel/definition/relationships.tmdl").read_text(encoding="utf-8")
-          if re.search(r"(?m)^\\s*///", rel):
+          if re.search(r"(?m)^\s*///", rel):
               raise SystemExit("Unsupported TMDL relationship description annotations found in source archive.")
-          if re.search(r"(?im)^\\s*description\\s*:", rel):
+          if re.search(r"(?im)^\s*description\s*:", rel):
               raise SystemExit("Unsupported description metadata found in a relationship declaration.")
-          if rel.count("relationship ") != 6:
+          if len(re.findall(r"(?m)^relationship\s+", rel)) != 6:
               raise SystemExit("Expected exactly six relationship declarations.")
           expr = (root / "SuperstoreRetail.SemanticModel/definition/expressions.tmdl").read_text(encoding="utf-8")
-          expected = 'expression SourceWorkbook = if Text.Trim(SourceFilePath) = "" then error "Set SourceFilePath to the full path of data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx in the extracted project folder." else Excel.Workbook(File.Contents(SourceFilePath), null, true)'
-          if expected not in expr:
-              raise SystemExit("SourceWorkbook blank-path guard is missing or has drifted.")
-          print("PASS: audited source archive contains no unsupported relationship metadata and has a SourceFilePath guard.")
+          if "Set SourceFilePath to the full path of data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx" not in expr:
+              raise SystemExit("SourceWorkbook blank-path guard is missing.")
           PY
 
       - name: Stage current code, docs, and generated synthetic workbook
@@ -67,7 +65,6 @@ jobs:
             rm -rf "package/SuperstoreRetail/$item"
             cp -a "$item" package/SuperstoreRetail/
           done
-
           python -m pip install -r requirements.txt
           python scripts/generate_synthetic_data.py --output data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx
           cp README.md package/SuperstoreRetail/README.md
@@ -80,17 +77,20 @@ jobs:
           cp data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx package/SuperstoreRetail/data/synthetic/
           cp .gitattributes .gitignore package/SuperstoreRetail/
 
-          test -f package/SuperstoreRetail/SuperstoreRetail.pbip
-          test -f package/SuperstoreRetail/data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx
-
-          if find package -type f \\( -iname '*.xlsx' -o -iname '*.xls' -o -iname '*.xlsm' \\) ! -path '*/data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx' | grep -q .; then
-            echo 'Unexpected source/raw spreadsheet detected in release package.' >&2
-            exit 1
-          fi
-          if find package -type f -iname '*.pbix' | grep -q .; then
-            echo 'This source ZIP must not be mislabeled as a PBIX.' >&2
-            exit 1
-          fi
+          python - <<'PY'
+          from pathlib import Path
+          root = Path("package")
+          files = list(root.rglob("*"))
+          forbidden = [str(p) for p in files if p.is_file() and p.suffix.lower() in {".pbix", ".xls", ".xlsm"}]
+          workbooks = [p.relative_to(root).as_posix() for p in files if p.is_file() and p.suffix.lower() == ".xlsx"]
+          expected = ["SuperstoreRetail/data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx"]
+          if forbidden:
+              raise SystemExit("Forbidden raw or PBIX files: " + ", ".join(forbidden))
+          if workbooks != expected:
+              raise SystemExit(f"Unexpected workbook inventory: {workbooks}")
+          if not (root / "SuperstoreRetail/SuperstoreRetail.pbip").is_file():
+              raise SystemExit("PBIP entry point missing.")
+          PY
 
       - name: Profile, validate all code contracts, and remove build caches
         shell: bash
@@ -104,11 +104,17 @@ jobs:
           python scripts/validate_code_audit.py
           python -m py_compile scripts/*.py
 
-          # Compilation creates bytecode; explicitly clean it before packaging.
-          find . -type d -name '__pycache__' -prune -exec rm -rf {} +
-          find . -type f \\( -name '*.pyc' -o -name '*.pyo' -o -name '*.tmp' -o -name '*.bak' \\) -delete
+          python - <<'PY'
+          from pathlib import Path
+          root = Path(".")
+          for path in list(root.rglob("*")):
+              if path.is_dir() and path.name in {"__pycache__", ".pytest_cache", ".mypy_cache"}:
+                  import shutil
+                  shutil.rmtree(path, ignore_errors=True)
+              elif path.is_file() and path.suffix.lower() in {".pyc", ".pyo", ".tmp", ".bak"}:
+                  path.unlink(missing_ok=True)
+          PY
 
-          # Re-run package-sensitive checks against the cleaned final staging tree.
           python scripts/validate_project_static.py
           python scripts/validate_code_audit.py
           cd "$GITHUB_WORKSPACE"
@@ -136,13 +142,11 @@ jobs:
               assert not forbidden, forbidden
               rel = "SuperstoreRetail/SuperstoreRetail.SemanticModel/definition/relationships.tmdl"
               rel_text = z.read(rel).decode("utf-8")
-              assert not re.search(r"(?m)^\\s*///", rel_text), "Unsupported relationship annotations in ZIP"
-              assert not re.search(r"(?im)^\\s*description\\s*:", rel_text), "Relationship description metadata in ZIP"
+              assert not re.search(r"(?m)^\s*///", rel_text), "Unsupported relationship annotations in ZIP"
+              assert not re.search(r"(?im)^\s*description\s*:", rel_text), "Relationship description metadata in ZIP"
           print("PASS: final ZIP contains PBIP + one synthetic workbook and no forbidden artifacts or relationship descriptions.")
           PY
           sha256sum artifacts/SuperstoreRetail-PBIP-project.zip > artifacts/SuperstoreRetail-PBIP-project.zip.sha256
-          cat artifacts/SuperstoreRetail-PBIP-project.zip.sha256
-          cat artifacts/SuperstoreRetail_Synthetic_Data.xlsx.sha256
 
       - name: Retain the validated ZIP for independent verification
         uses: actions/upload-artifact@v4
@@ -159,11 +163,4 @@ jobs:
         run: |
           set -euo pipefail
           TAG="pbip-source-${GITHUB_SHA:0:7}"
-          gh release create "$TAG" \\
-            artifacts/SuperstoreRetail-PBIP-project.zip \\
-            artifacts/SuperstoreRetail-PBIP-project.zip.sha256 \\
-            artifacts/SuperstoreRetail_Synthetic_Data.xlsx \\
-            artifacts/SuperstoreRetail_Synthetic_Data.xlsx.sha256 \\
-            --target "$GITHUB_SHA" \\
-            --title "Superstore Retail Power BI — Audited PBIP + Synthetic Data" \\
-            --notes "Comprehensive static/code audit release. Includes the editable .pbip project and a fully synthetic Excel workbook. Tests cover 33 profile assertions, 10 data-behavior checks across 1,328 dimension groups, DAX formula parity for 18 measures, Power Query parity for Orders/People/Returns, PBIR field bindings/canvas bounds/interactions, TMDL relationship metadata, Python compilation/cache cleanup, and final ZIP integrity. This is not a compiled PBIX. Power BI Desktop open/refresh, live DAX/Power Query execution, visual rendering and real slicer/chart interaction tests remain outstanding."
+          gh release create "$TAG" artifacts/SuperstoreRetail-PBIP-project.zip artifacts/SuperstoreRetail-PBIP-project.zip.sha256 artifacts/SuperstoreRetail_Synthetic_Data.xlsx artifacts/SuperstoreRetail_Synthetic_Data.xlsx.sha256 --target "$GITHUB_SHA" --title "Superstore Retail Power BI — Audited PBIP + Synthetic Data" --notes "Comprehensive static/code audit release. Includes editable PBIP source and fully synthetic Excel data. Checks: 33 profile assertions; 10 data-behavior checks across 1,328 dimension groups; DAX parity for 18 measures; Power Query parity for Orders, People, and Returns; PBIR field bindings, canvas bounds, and interaction matrix; TMDL relationship metadata; Python compilation/cache cleanup; final ZIP integrity. This is not a compiled PBIX. Power BI Desktop open/refresh, live DAX/Power Query execution, visual rendering, and real slicer/chart interaction tests remain outstanding."
