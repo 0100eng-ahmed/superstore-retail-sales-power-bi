@@ -1,0 +1,93 @@
+// Add these measures after loading the Orders and Returns tables and creating the documented relationships.
+// Amount format strings intentionally omit a currency symbol until the source currency is confirmed.
+
+// 01 - Base Measures
+Sales =
+SUM ( Orders[Sales] )
+
+Profit =
+SUM ( Orders[Profit] )
+
+Quantity Sold =
+SUM ( Orders[Quantity] )
+
+// 02 - Core KPIs
+Order Count =
+DISTINCTCOUNT ( Orders[Order ID] )
+
+Customer Count =
+DISTINCTCOUNT ( Orders[Customer ID] )
+
+Profit Margin =
+DIVIDE ( [Profit], [Sales] )
+
+Average Order Value =
+DIVIDE ( [Sales], [Order Count] )
+
+Units per Order =
+DIVIDE ( [Quantity Sold], [Order Count] )
+
+Sales per Customer =
+DIVIDE ( [Sales], [Customer Count] )
+
+// 03 - Returns Analysis
+Returned Orders =
+VAR VisibleOrders =
+    VALUES ( Orders[Order ID] )
+RETURN
+    CALCULATE (
+        DISTINCTCOUNT ( Returns[Order ID] ),
+        TREATAS ( VisibleOrders, Returns[Order ID] )
+    )
+
+Return Rate =
+DIVIDE ( [Returned Orders], [Order Count] )
+
+// 04 - Time Intelligence (requires a marked, contiguous DimDate table)
+Sales PY =
+CALCULATE ( [Sales], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+
+Sales YoY Change =
+[Sales] - [Sales PY]
+
+Sales YoY Growth =
+DIVIDE ( [Sales YoY Change], [Sales PY] )
+
+Profit PY =
+CALCULATE ( [Profit], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+
+Profit YoY Change =
+[Profit] - [Profit PY]
+
+Profit YoY Growth =
+DIVIDE ( [Profit YoY Change], [Profit PY] )
+
+// 05 - Data Quality / Diagnostics
+Loss-Making Order Lines =
+CALCULATE (
+    COUNTROWS ( Orders ),
+    Orders[Profit] < 0
+)
+
+Loss Amount =
+CALCULATE (
+    [Profit],
+    Orders[Profit] < 0
+)
+
+Distinct Product Variants =
+DISTINCTCOUNT ( Orders[Product Variant Key] )
+
+// Recommended format strings:
+// Sales, Profit, Average Order Value, Sales per Customer, Sales PY, Sales YoY Change,
+// Profit PY, Profit YoY Change, Loss Amount: #,0.00;(#,0.00);-
+// Profit Margin, Return Rate, Sales YoY Growth, Profit YoY Growth: 0.0%;(0.0%);-
+// Quantity Sold, Order Count, Customer Count, Returned Orders, Loss-Making Order Lines,
+// Distinct Product Variants: #,0
+// Units per Order: #,0.0
+//
+// Validation notes:
+// - Reconcile Sales/Profit/Quantity to source totals under identical filter context.
+// - Test Return Rate with date, customer, region, category and product-variant selections.
+// - Product selections must flow through Orders and be projected to Returns by TREATAS.
+// - Time-intelligence measures remain CONDITIONAL until DimDate relationships and marking are verified.
