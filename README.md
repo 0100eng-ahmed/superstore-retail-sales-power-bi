@@ -6,15 +6,15 @@ An end-to-end retail analytics project built from the supplied Superstore workbo
 
 ## Download
 
-**[Download the released project ZIP](https://github.com/0100eng-ahmed/superstore-retail-sales-power-bi/releases/download/pbip-source-2dc64cd/SuperstoreRetail-PBIP-project.zip)**
+**[Download the released project ZIP](https://github.com/0100eng-ahmed/superstore-retail-sales-power-bi/releases/latest/download/SuperstoreRetail-PBIP-project.zip)**
 
-[View the GitHub Release](https://github.com/0100eng-ahmed/superstore-retail-sales-power-bi/releases/tag/pbip-source-2dc64cd) · [Browse the source repository](https://github.com/0100eng-ahmed/superstore-retail-sales-power-bi)
+[View the GitHub Release](https://github.com/0100eng-ahmed/superstore-retail-sales-power-bi/releases/latest) · [Browse the source repository](https://github.com/0100eng-ahmed/superstore-retail-sales-power-bi)
 
 | Release detail | Value |
 |---|---|
 | File | `SuperstoreRetail-PBIP-project.zip` |
-| Size | 106,481 bytes |
-| SHA-256 | `45729f4bf05297f5d763b31e92174677ea74bfe577fd09f8fc93a9e0a11fcb64` |
+| Size / checksum | See the latest GitHub Release asset details |
+
 | Format | ZIP containing editable `.pbip` source |
 
 ## Project contents
