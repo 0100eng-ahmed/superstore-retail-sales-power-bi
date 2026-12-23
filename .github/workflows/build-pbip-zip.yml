@@ -1,0 +1,77 @@
+name: Build and publish PBIP ZIP
+
+on:
+  push:
+    branches:
+      - project-foundation
+    paths:
+      - 'artifacts/SuperstoreRetail-PBIP-project.tar.xz'
+      - 'docs/**'
+      - 'dax/**'
+      - 'power-query/**'
+      - 'scripts/**'
+      - 'reports/**'
+      - 'data/raw/README.md'
+      - 'README.md'
+      - 'requirements.txt'
+      - '.github/workflows/build-pbip-zip.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Stage the PBIP source project and supporting assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/superstore-pbip-extract package
+          mkdir -p /tmp/superstore-pbip-extract package/SuperstoreRetail
+          tar -xJf artifacts/SuperstoreRetail-PBIP-project.tar.xz -C /tmp/superstore-pbip-extract
+          SRC=/tmp/superstore-pbip-extract/superstore-retail-sales-power-bi
+          test -f "$SRC/SuperstoreRetail.pbip"
+          cp -a "$SRC/." package/SuperstoreRetail/
+          for item in docs dax power-query scripts reports; do
+            rm -rf "package/SuperstoreRetail/$item"
+            cp -a "$item" package/SuperstoreRetail/
+          done
+          cp README.md package/SuperstoreRetail/README.md
+          cp requirements.txt package/SuperstoreRetail/requirements.txt
+          mkdir -p package/SuperstoreRetail/data/raw
+          cp data/raw/README.md package/SuperstoreRetail/data/raw/README.md
+          cp .gitattributes .gitignore package/SuperstoreRetail/
+          if find package -type f \( -iname '*.xlsx' -o -iname '*.xls' -o -iname '*.xlsm' -o -iname '*.pbix' \) | grep -q .; then
+            echo 'Unexpected raw spreadsheet or PBIX detected in release package.' >&2
+            exit 1
+          fi
+
+      - name: Validate source and create ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd package/SuperstoreRetail && python scripts/validate_profile.py && python scripts/validate_project_static.py && python scripts/validate_project.py)
+          mkdir -p artifacts
+          (cd package && zip -qr -9 "$GITHUB_WORKSPACE/artifacts/SuperstoreRetail-PBIP-project.zip" SuperstoreRetail)
+          unzip -t artifacts/SuperstoreRetail-PBIP-project.zip
+          sha256sum artifacts/SuperstoreRetail-PBIP-project.zip > artifacts/SuperstoreRetail-PBIP-project.zip.sha256
+          cat artifacts/SuperstoreRetail-PBIP-project.zip.sha256
+
+      - name: Publish verified ZIP as a GitHub Release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="pbip-source-${GITHUB_SHA:0:7}"
+          gh release create "$TAG" \
+            artifacts/SuperstoreRetail-PBIP-project.zip \
+            artifacts/SuperstoreRetail-PBIP-project.zip.sha256 \
+            --target "$GITHUB_SHA" \
+            --title "Superstore Retail Power BI — PBIP Source ZIP" \
+            --notes "Verified PBIP source package. Contains the PBIP report/model source, TMDL, PBIR, DAX, Power Query, aggregate profile, documentation, and static validation scripts. It does not contain a PBIX or the raw customer workbook. Power BI Desktop refresh, DAX runtime, visual rendering, interaction acceptance, and phone-layout tests remain outstanding."
