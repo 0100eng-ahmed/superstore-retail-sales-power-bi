@@ -1,18 +1,31 @@
-# Source data (contains customer names and order-level records; keep local)
+# Original source data (contains customer names and row-level transaction data)
 data/raw/*
 !data/raw/README.md
 *.xlsx
 *.xls
 *.csv
-# Power BI binary releases are published as GitHub Release assets, not Git blobs
+# PBIX binaries are not stored in the source repository
 *.pbix
-# Local Power BI / tooling caches
+
+# Power BI / tooling caches
 .cache/
 .temp/
 **/.pbi/
 **/Cache.abf
 **/AnalysisServicesWorkspaces/
-# OS/editor noise
+
+# Python validation bytecode and caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Temporary / backup files
+*.tmp
+*.bak
+*.old
+
+# OS / editor noise
 .DS_Store
 Thumbs.db
 .vscode/
