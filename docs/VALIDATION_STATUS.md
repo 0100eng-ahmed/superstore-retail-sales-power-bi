@@ -36,10 +36,10 @@ Microsoft's PBIP project is a source-control format. Producing a PBIX from PBIP 
 | Native slicers / combined filters | NOT TESTED | Slicers authored as native dropdown visuals; runtime tests remain outstanding |
 | KPI/chart reconciliation in Desktop | NOT TESTED | Source totals reconciled independently; rendered report values still need Desktop comparison |
 | Desktop layout | STATIC LAYOUT ONLY | 1280×720 page geometry and visual bounds validated; no rendered screenshot |
-| Mobile layout | NOT TESTED / NOT AUTHORED | Separate phone layout remains required |
+| Mobile layout | DESIGN SPECIFIED; NOT AUTHORED / NOT TESTED | Separate phone layout remains required |
 | Refresh / reopen test | NOT TESTED | No PBIX or refreshed model available |
-| PBIX artifact | FAIL / BLOCKED | No real PBIX generated; Power BI Desktop or a supported conversion runtime unavailable |
-| GitHub PBIX Release asset | NOT TESTED / BLOCKED | No verified PBIX exists; Release asset upload not attempted |
+| PBIX artifact | NOT INCLUDED — user accepted PBIP ZIP source package | No real PBIX generated; Power BI Desktop or a supported conversion runtime unavailable |
+| GitHub ZIP source package | TO BE PUBLISHED BY VERIFIED RELEASE WORKFLOW | No verified PBIX exists; Release asset upload not attempted |
 
 ## Static validator output
 
