@@ -6,6 +6,8 @@ An end-to-end Power BI report source package built around a **fully synthetic Su
 >
 > **Project format:** The download contains a `.pbip` project, not a compiled `.pbix` file. Power BI Desktop runtime refresh, report rendering, and actual interactions still require validation in Power BI Desktop.
 > **TMDL compatibility:** Relationship objects are emitted without `///` description annotations. In TMDL, `///` becomes a model-object description, but a `SingleColumnRelationship` does not support that property; relationship explanations are kept in the documentation instead.
+>
+> **Power Query identifier safety:** M references columns containing punctuation, such as `Sub-Category`, with quoted field identifiers such as `[#"Sub-Category"]` so the hyphen is not parsed as an operator.
 
 ## Download
 
@@ -87,4 +89,4 @@ python scripts/validate_code_audit.py
 python -m py_compile scripts/*.py
 ```
 
-The automated checks include 33 synthetic-data profile assertions, 10 data-behavior simulations across 1,328 dimension groups, 36 PBIP/PBIR JSON checks, TMDL schema and relationship checks, parity checks for all 18 DAX measures and all 3 Power Query scripts, report field-binding and interaction-matrix checks, Python compilation, and ZIP hygiene/integrity checks. They do not replace an actual refresh or interaction test in Power BI Desktop. See [CODE_AUDIT.md](docs/CODE_AUDIT.md) for the complete scope.
+The automated checks include 33 synthetic-data profile assertions, 10 data-behavior simulations across 1,328 dimension groups, 36 PBIP/PBIR JSON checks, TMDL schema and relationship checks, parity checks for all 18 DAX measures and all 4 Power Query scripts, report field-binding and interaction-matrix checks, Python compilation, and ZIP hygiene/integrity checks. They do not replace an actual refresh or interaction test in Power BI Desktop. See [CODE_AUDIT.md](docs/CODE_AUDIT.md) for the complete scope.

@@ -2,14 +2,15 @@
 
 ## Audit findings and corrections
 
-1. **Unsupported TMDL relationship descriptions:** six `///` annotations directly above relationship declarations became `description` metadata. The Power BI Desktop build reported that `SingleColumnRelationship` does not support this property. The source archive is corrected, the release workflow rejects any relationship description annotations, and explanations remain in this documentation.
+1. **Unsupported TMDL relationship descriptions:** six `///` annotations directly above relationship declarations became `description` metadata. The Power BI Desktop build reported that `SingleColumnRelationship` does not support this property. The release staging step removes the six known legacy annotations (or accepts an already-clean source), rejects any unexpected count, and keeps explanations in this documentation.
 2. **Source workbook path guard:** the shared `SourceWorkbook` expression now raises a readable Power Query error when `SourceFilePath` is empty, instead of failing with a generic file-path error.
-3. **Power Query reference drift:** `power-query/Orders.m` now matches the embedded TMDL partition, including date-serial rounding, postal-code normalization, derived `Country` and `City`, and `Product Variant Key`.
+3. **Power Query reference drift:** `power-query/Orders.m` now matches the embedded TMDL partition, including date-serial rounding, explicit digit-list postal-code normalization, derived `Country` and `City`, and `Product Variant Key`. A new `DimProductVariant.m` reference mirrors the derived product dimension.
 4. **DAX reference drift:** `dax/Measures.dax` matches all 18 embedded TMDL measures by both name and normalized formula.
 5. **Dimension DAX drift:** `dax/ModelTables.dax` now mirrors the output columns of the embedded dimension tables and is labelled as a rebuild/reference alternative, not a script to run on top of the active PBIP model.
 6. **Generated build files:** `.gitignore` excludes Python caches and temporary files. The release workflow removes `__pycache__` and `.pyc` files after compilation and checks the final archive for them.
 7. **PBIR field and layout checks:** each visual's field references are checked against the TMDL table/column/measure inventory. Visual IDs, page IDs, canvas bounds, expected visual inventory, and chart-to-visual interaction matrix are checked.
-8. **Synthetic-data separation:** validation permits only the generated synthetic workbook in the public ZIP. The original workbook, PBIX binaries, temporary files, and raw legacy spreadsheets are rejected.
+8. **M invalid identifier:** the embedded `DimProductVariant` partition used `[Sub-Category]`. A hyphen is an operator, not part of an unquoted generalized identifier; the reference and release staging now use `[#"Sub-Category"]`. The audit scans every standalone M file and embedded M partition for unquoted punctuation in field selectors.
+9. **Synthetic-data separation:** validation permits only the generated synthetic workbook in the public ZIP. The original workbook, PBIX binaries, temporary files, and raw legacy spreadsheets are rejected.
 
 ## Automated checks
 
@@ -38,7 +39,7 @@ Latest local audit results:
 | Active single-direction relationships | 6 |
 | Report pages / visuals / interactions | 3 / 24 / 36 |
 | DAX name + formula parity | 18/18 measures |
-| Power Query script parity | Orders, People, Returns |
+| Power Query script parity | Orders, People, Returns, DimProductVariant |
 | PBIR model field references | All 24 visuals checked |
 | Visual canvas bounds / interaction matrix | All checked |
 | Python compilation | Pass |

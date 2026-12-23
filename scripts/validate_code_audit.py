@@ -77,6 +77,25 @@ def normalize_m_pair(external_path: Path, embedded_path: Path) -> tuple[str, str
     return compact_expression(external), compact_expression(embedded)
 
 
+def find_unquoted_punctuated_field_access(text: str) -> list[str]:
+    """Find M field selectors that use punctuation without a quoted identifier.
+
+    M generalized identifiers allow blanks, but punctuation such as '-' must
+    be quoted in a field selector, for example [#"Sub-Category"].
+    """
+    text = re.sub(r"(?m)^\s*//[^\n]*", "", text)
+    # Mask normal text literals. A quoted identifier remains recognizable by '#'.
+    text = re.sub(r'"(?:[^"]|"")*"', '""', text)
+    problems: list[str] = []
+    for match in re.finditer(r"\[([^\[\]]*)\]", text):
+        field = match.group(1).strip()
+        if not field or field.startswith("#") or "=" in field:
+            continue
+        if any(char in field for char in "-+*/\\\\"):
+            problems.append(field)
+    return problems
+
+
 def extract_tmdl_measures(table_text: str) -> dict[str, str]:
     matches = list(re.finditer(r"(?m)^\s*measure\s+'([^']+)'\s*=\s*\n", table_text))
     result: dict[str, str] = {}
@@ -134,8 +153,13 @@ def main() -> int:
         if embedded_measures[name] != reference_measures[name]:
             fail(f"DAX formula drift for measure: {name}")
 
-    # 3) Match all reusable Power Query M scripts to embedded TMDL partitions.
-    for external_name, table_name in (("Orders.m", "Orders"), ("People.m", "People"), ("Returns.m", "Returns")):
+    # 3) Match reusable M scripts to embedded TMDL partitions.
+    for external_name, table_name in (
+        ("Orders.m", "Orders"),
+        ("People.m", "People"),
+        ("Returns.m", "Returns"),
+        ("DimProductVariant.m", "DimProductVariant"),
+    ):
         try:
             external, embedded = normalize_m_pair(
                 ROOT / "power-query" / external_name,
@@ -145,6 +169,23 @@ def main() -> int:
                 fail(f"Power Query step/formula drift: power-query/{external_name} vs {table_name}.tmdl")
         except (OSError, ValueError) as exc:
             fail(f"Power Query parity check failed for {external_name}: {exc}")
+
+    # 4) Inspect every standalone M file and every M partition in the TMDL model
+    # for field selectors that use punctuation without a quoted identifier.
+    m_sources: list[tuple[str, str]] = []
+    for m_path in sorted((ROOT / "power-query").glob("*.m")):
+        m_sources.append((m_path.relative_to(ROOT).as_posix(), m_path.read_text(encoding="utf-8")))
+    for table_path in sorted(tables_dir.glob("*.tmdl")):
+        try:
+            m_sources.append((
+                table_path.relative_to(ROOT).as_posix(),
+                extract_embedded_partition(table_path),
+            ))
+        except ValueError:
+            continue
+    for source_name, m_text in m_sources:
+        for field in find_unquoted_punctuated_field_access(m_text):
+            fail(f'Invalid unquoted punctuation in M field selector {source_name}: [{field}]; use [#"{field}"]')
 
     # 4) Build a field inventory from TMDL to validate the PBIR query bindings.
     model_inventory: dict[str, dict[str, set[str]]] = {}
@@ -283,7 +324,8 @@ def main() -> int:
 
     print("CODE AUDIT: PASS")
     print(f"DAX measures parity: {len(embedded_measures)} measures; names and normalized formulas match")
-    print("Power Query parity: Orders / People / Returns standalone scripts match embedded TMDL partitions")
+    print("Power Query parity: Orders / People / Returns / DimProductVariant standalone scripts match embedded TMDL partitions")
+    print("M lexical audit: no unquoted punctuation in field selectors across all standalone scripts and embedded partitions")
     print("PBIR field and interaction audit: all 24 visuals bind to existing model fields within canvas bounds")
     print("TMDL relationship compatibility: six active single-direction relationships; no description metadata")
     print("Package hygiene: synthetic workbook only; no PBIX, raw XLS/XLSM, or Python cache artifacts")
