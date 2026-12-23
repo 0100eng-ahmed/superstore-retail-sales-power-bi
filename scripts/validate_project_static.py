@@ -53,6 +53,8 @@ if len(lineage_tags) != len(set(lineage_tags)):
     errors.append("Duplicate TMDL lineage tags")
 
 rels = (MODEL / "relationships.tmdl").read_text(encoding="utf-8")
+if re.search(r"(?m)^\\s*///", rels):
+    errors.append("Relationship TMDL must not use triple-slash descriptions; SingleColumnRelationship has no Description property")
 rel_blocks = [b for b in re.split(r"(?=^relationship\s+)", rels, flags=re.M) if b.startswith("relationship ")]
 if len(rel_blocks) != 6:
     errors.append(f"Expected 6 relationships, found {len(rel_blocks)}")
