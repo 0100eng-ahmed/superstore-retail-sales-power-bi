@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static PBIP/PBIR/TMDL integrity check; not a Power BI runtime test."""
+"""Static PBIP/PBIR/TMDL and bundled synthetic-workbook integrity check."""
 from __future__ import annotations
 import json
 import re
@@ -19,6 +19,7 @@ required = [
     MODEL / "model.tmdl",
     MODEL / "relationships.tmdl",
     MODEL / "expressions.tmdl",
+    ROOT / "data" / "synthetic" / "SuperstoreRetail_Synthetic_Data.xlsx",
 ]
 for path in required:
     if not path.is_file():
@@ -35,10 +36,8 @@ for path in json_files:
     except Exception as exc:
         errors.append(f"Invalid JSON: {path.relative_to(ROOT)}: {exc}")
 
-# TMDL table names and lineage tags.
 table_files = list((MODEL / "tables").glob("*.tmdl"))
-table_names = []
-lineage_tags = []
+table_names, lineage_tags = [], []
 for path in table_files:
     body = path.read_text(encoding="utf-8")
     match = re.search(r"^table\s+'?([^'\n]+)'?\s*$", body, re.M)
@@ -60,9 +59,10 @@ if len(rel_blocks) != 6:
 for block in rel_blocks:
     if "crossFilteringBehavior: oneDirection" not in block or not re.search(r"^\s*isActive\s*$", block, re.M):
         errors.append("Relationship must be active and single-direction")
+
 expr = (MODEL / "expressions.tmdl").read_text(encoding="utf-8")
-if 'expression SourceFilePath = ""' not in expr or "expression SourceWorkbook = Excel.Workbook(File.Contents(SourceFilePath), null, true)" not in expr:
-    errors.append("Shared workbook connection / blank SourceFilePath parameter missing")
+if 'expression SourceFilePath = ""' not in expr or "File.Contents(SourceFilePath)" not in expr or "Set SourceFilePath to the full path" not in expr:
+    errors.append("Missing documented SourceFilePath parameter or synthetic data path message")
 
 pages_meta = json.loads((REPORT / "pages" / "pages.json").read_text(encoding="utf-8"))
 page_ids = pages_meta.get("pageOrder", [])
@@ -110,8 +110,13 @@ if interaction_total != 36:
     errors.append(f"Expected 36 DataFilter interactions, found {interaction_total}")
 if html_total != 1:
     errors.append(f"Expected one HTML Content Secure presentation visual, found {html_total}")
-if list(ROOT.rglob("*.xlsx")) or list(ROOT.rglob("*.xls")):
-    errors.append("Raw Excel workbook must not be included in the project directory")
+
+allowed = (ROOT / "data" / "synthetic" / "SuperstoreRetail_Synthetic_Data.xlsx").resolve()
+workbooks = [p.resolve() for p in ROOT.rglob("*.xlsx")]
+if workbooks != [allowed]:
+    errors.append("Only the synthetic demo workbook is permitted; raw source spreadsheets are forbidden")
+if list(ROOT.rglob("*.xls")) or list(ROOT.rglob("*.xlsm")):
+    errors.append("Legacy/raw spreadsheet files must not be included")
 
 print("STATIC PBIP VALIDATION")
 print(f"JSON files: {len(json_files)} | TMDL tables: {len(table_files)} | Relationships: {len(rel_blocks)}")
@@ -121,5 +126,5 @@ if errors:
     for error in errors:
         print("FAIL:", error)
     raise SystemExit(1)
-print("PASS: JSON structure, TMDL inventory, relationship metadata, source parameter, visual inventory, and interaction matrix")
+print("PASS: PBIP/PBIR JSON, TMDL inventory, relationships, synthetic workbook, source parameter, visuals, and interaction matrix")
 print("NOTE: Static checks do not replace Power BI Desktop refresh, rendering, interaction, or PBIX tests.")

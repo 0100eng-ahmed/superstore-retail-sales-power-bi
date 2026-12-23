@@ -1,98 +1,43 @@
-# Dataset profile
+# Synthetic dataset profile
 
-**Source:** `1- Raw Data - Business Data Set(2).xlsx` (local user-provided workbook).  
-**Profiling scope:** Full used ranges across all three sheets.  
-**Method:** Read the workbook's OOXML worksheet data and inspect every populated row; no row-level customer data is published in this repository.
+**Workbook:** `data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx`  
+**Dataset type:** fully synthetic demo data. All identities, orders, geography labels, product labels, managers, and transaction values are fictional.  
+**Purpose:** provide a complete workbook that matches the Power BI query schema; this data is not copied from or representative of the original workbook.
 
 ## Workbook inventory
 
-| Sheet | Data rows | Columns | Observed grain |
+| Sheet | Rows | Columns | Grain / role |
 |---|---:|---:|---|
-| `Orders` | 9,994 | 20 | One order-line transaction per row; `Row ID` is unique in this file |
-| `Return` | 296 | 2 | One returned order ID per row |
-| `People` | 4 | 2 | One person assigned to each of four regions |
+| `Orders` | 9,994 | 20 | Synthetic order-line transactions |
+| `Return` | 296 | 2 | Synthetic returned-order IDs |
+| `People` | 4 | 2 | Synthetic region-manager map |
 
-## Orders column inventory
+The `Orders` headers match the model contract: `Row ID`, `Order ID`, `Order Date`, `Ship Date`, `Ship Mode`, `Customer ID`, `Customer Name`, `Segment`, `Location`, `State`, `Postal Code`, `Region`, `Product ID`, `Category`, `Sub-Category`, `Product Name`, `Sales`, `Quantity`, `Discount`, and `Profit`.
 
-| Column | Nonblank | Distinct | Observed type / notes |
-|---|---:|---:|---|
-| Row ID | 9,994 | 9,994 | Integer; verified unique candidate row key |
-| Order ID | 9,994 | 5,009 | Text; repeats across order lines |
-| Order Date | 9,994 | 1,237 | Excel date serial values; 2014-01-03 to 2017-12-30 |
-| Ship Date | 9,994 | 1,334 | Text digits, length 8–10; reliable date interpretation unresolved |
-| Ship Mode | 9,994 | 4 | Standard Class, Second Class, First Class, Same Day |
-| Customer ID | 9,994 | 793 | Text; maps consistently to one customer name and segment |
-| Customer Name | 9,994 | 793 | Text; personal names; do not publish row-level values |
-| Segment | 9,994 | 3 | Consumer, Corporate, Home Office |
-| Location | 9,994 | 531 | Text in `Country,City` style; not unique to a state on its own |
-| State | 9,994 | 49 | Text |
-| Postal Code | 9,994 | 631 | Mixed integer/text: 9,983 integers and 11 text values |
-| Region | 9,994 | 4 | West, East, Central, South |
-| Product ID | 9,994 | 1,862 | Text; not a reliable unique product descriptor in this file |
-| Category | 9,994 | 3 | Furniture, Office Supplies, Technology |
-| Sub-Category | 9,994 | 17 | Text |
-| Product Name | 9,994 | 1,850 | Text; product-ID mapping has conflicts |
-| Sales | 9,994 | 6,144 | Numeric; 0.444 to 22,638.48 |
-| Quantity | 9,994 | 14 | Integer; 1 to 14 |
-| Discount | 9,994 | 12 | Numeric fraction; 0 to 0.8 |
-| Profit | 9,994 | 7,545 | Numeric; -6,599.978 to 8,399.976 |
+## Synthetic aggregate snapshot
 
-All populated columns in these sheets were nonblank in the inspected workbook. This does not mean that all fields are analytically valid; see the unresolved issues below.
-
-## Verified aggregate metrics
-
-| Metric | Value |
+| Metric | Synthetic value |
 |---|---:|
-| Sales | 2,297,200.86 |
-| Profit | 286,397.02 |
-| Profit / Sales | 12.47% |
-| Quantity | 37,873 |
+| Sales | 2,130,293.92 |
+| Profit | 274,162.99 |
+| Profit margin | 12.87% |
+| Quantity | 64,862 |
 | Distinct orders | 5,009 |
-| Distinct customers | 793 |
-| Distinct product IDs | 1,862 |
-| Distinct product names | 1,850 |
-| Return rows / distinct return orders | 296 |
-| Return orders matched to Orders | 296 |
-| Return order rate (296 / 5,009) | 5.91% |
+| Customers | 793 |
+| Products | 500 |
+| Returned orders | 296 |
+| Return-order rate | 5.91% |
+| Order date range | 2014-01-01 to 2017-12-31 |
 
-The workbook does not state an ISO currency code or currency symbol. Amounts are reported as source numeric units; do not display `$` or `USD` until confirmed.
+No currency code is declared, so the project uses neutral numeric labels. These figures describe only the demo workbook and must not be attributed to the original upload or any real business.
 
-## Sales and profit by year
+## Data quality properties
 
-| Order year | Sales | Profit | Order lines |
-|---:|---:|---:|---:|
-| 2014 | 484,247.50 | 49,543.97 | 1,993 |
-| 2015 | 470,532.51 | 61,618.60 | 2,102 |
-| 2016 | 609,205.60 | 81,795.17 | 2,587 |
-| 2017 | 733,215.26 | 93,439.27 | 3,312 |
+- 9,994 unique, nonblank row identifiers and no exact duplicate order rows.
+- All 296 return-order IDs match a synthetic order.
+- Product IDs have one-to-one synthetic product names.
+- Ship Date is consistently represented as ISO `YYYY-MM-DD` text in the synthetic workbook.
+- Postal codes, state codes, and location labels are generated placeholders, not real geography.
+- The profiler writes aggregate-only results and does not emit customer names or row-level transaction records.
 
-## Sales and profit by category
-
-| Category | Sales | Profit | Order lines |
-|---|---:|---:|---:|
-| Technology | 836,154.03 | 145,454.95 | 1,847 |
-| Furniture | 741,999.80 | 18,451.27 | 2,121 |
-| Office Supplies | 719,047.03 | 122,490.80 | 6,026 |
-
-## Selected verified patterns
-
-- West has the highest regional sales (725,457.82); South has the lowest (391,721.91).
-- Technology has the largest category-level sales and profit totals.
-- The Tables (-17,725.48), Bookcases (-3,472.56), and Supplies (-1,189.10) sub-categories have negative total profit in this extract.
-- There are 1,871 order lines with negative profit. These are not removed; losses can be legitimate transaction outcomes.
-- The 296 unique order IDs in `Return` all match an order in `Orders`.
-
-## Key tests
-
-- `Row ID`: 9,994 values, 9,994 distinct, no nulls.
-- Full-row duplicates in `Orders`: 0.
-- `(Order ID, Product ID)` pairs: 8 duplicates; this composite is not a verified line key.
-- `Customer ID` → `Customer Name` and `Segment`: one-to-one in this extract.
-- `Order ID` → customer, order date, ship mode, segment, region, state, and postal code: each order has one value for each tested order-header attribute.
-- `Product ID` → `Product Name`: 32 Product IDs map to more than one name; `Product Name` → `Product ID` also has 16 one-to-many cases.
-- `Location` → `State`: 57 location strings occur across more than one state; use city plus state, not `Location` by itself, as a geographic label/key.
-- `Return[Order ID]`: 296 distinct, all matched to `Orders[Order ID]`.
-
-## Interpretation boundary
-
-These metrics are calculated from the uploaded workbook, not from an external benchmark. They describe this extract only. Do not infer a currency, shipping duration, causal driver, target, or business policy that is not encoded in the source.
+See [DATA_QUALITY.md](DATA_QUALITY.md) for the intended limitations and [VALIDATION_STATUS.md](VALIDATION_STATUS.md) for what was and was not tested.

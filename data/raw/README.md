@@ -1,9 +1,7 @@
-# Local source data
+# Original source data (local only)
 
-Place the supplied workbook here:
+The original uploaded workbook is intentionally excluded from the public repository and release package because it contains customer names and row-level transactions.
 
-`1- Raw Data - Business Data Set(2).xlsx`
+The public Power BI demo uses the separate synthetic workbook in `data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx`. The synthetic workbook is generated from `scripts/generate_synthetic_data.py` and preserves the Power Query sheet/column schema, but contains fictional people, orders, products, locations, and transaction values.
 
-The raw workbook is intentionally excluded from Git. The `Orders` sheet contains customer names and row-level transaction records. Keep source data local unless you have verified its redistribution rights and explicitly approved public publication.
-
-The Power Query scripts in `power-query/` expect a text parameter named `SourceFilePath` pointing to the workbook's full local path.
+To work privately with the original source, keep your own copy outside the repository and set the Power Query text parameter `SourceFilePath` to its full local path. Do not upload or publish the original workbook unless you have the rights and have removed confidential/customer information.

@@ -74,8 +74,8 @@ let
         type text
     )
 
-    // IMPORTANT: Ship Date is intentionally preserved as text. The raw column has 8–10 digit
-    // strings and no validated common parsing rule. Do not enable a Ship Date relationship or
-    // calculate shipping duration until a correct source format is established.
+    // Synthetic demo workbook: Ship Date is ISO date text. It remains text in
+    // this query to preserve the schema; add delivery-time analysis only after
+    // validating the date column in the chosen local source workbook.
 in
     AddProductVariantKey
