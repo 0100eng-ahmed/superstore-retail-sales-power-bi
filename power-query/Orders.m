@@ -69,7 +69,7 @@ let
         {{"Postal Code", each
             if _ = null then null
             else if Text.Length(Text.Trim(_)) = 0 then null
-            else if Text.Length(Text.Trim(_)) < 5 and Text.Remove(Text.Trim(_), {"0".."9"}) = "" then Text.PadStart(Text.Trim(_), 5, "0")
+            else if Text.Length(Text.Trim(_)) < 5 and Text.Remove(Text.Trim(_), Text.ToList("0123456789")) = "" then Text.PadStart(Text.Trim(_), 5, "0")
             else Text.Trim(_), type text}}
     ),
     AddCountry = Table.AddColumn(
