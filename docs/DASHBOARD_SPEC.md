@@ -14,7 +14,7 @@
 
 **Audience / decision:** leadership review of overall retail performance.  
 **KPIs:** Sales, Profit, Profit Margin, Order Count, Customer Count, Return Rate.  
-**Native charts:** Sales and Profit by Year; Sales and Profit by Category; Sales and Profit by Region; Sales by Segment.  
+**Charts:** Sales and Profit by Year; Sales and Profit by Category; Sales and Profit by Region; Sales by Segment.  
 **Slicers:** Order Date, Region, Segment, Category.  
 **Purpose:** show performance and where results are concentrated without claiming causal explanations.
 
@@ -22,7 +22,7 @@
 
 **Audience / decision:** product/category portfolio review.  
 **KPIs:** Sales, Profit, Profit Margin, Quantity, Distinct Product Variants.  
-**Native charts:** Sales/Profit by Category and Sub-Category; ranked sub-category bars; top product variants after composite key review.  
+**Charts:** Sales/Profit by Category and Sub-Category; ranked sub-category bars; top product variants after composite key review.  
 **Slicers:** Order Date, Region, Category, Sub-Category.  
 **Caveat:** Product ID has 32 conflicting product-name mappings. Product-level charts must use the composite Product Variant Key and disclose that it is a provisional variant grain.
 
@@ -30,7 +30,7 @@
 
 **Audience / decision:** compare regional and state-level performance.  
 **KPIs:** Sales, Profit, Profit Margin, Order Count.  
-**Native charts:** Sales and Profit by Region; ranked State bars; region-owner table.  
+**Charts:** Sales and Profit by Region; ranked State bars; region-owner table.  
 **Slicers:** Order Date, Region, Segment, Category.  
 **Caveat:** parse Country and City from Location only after validation; use State with City for geography. A city label alone is not a unique key.
 
@@ -38,7 +38,7 @@
 
 **Audience / decision:** understand order and value patterns across customer segments.  
 **KPIs:** Sales, Profit, Order Count, Customer Count, Average Order Value.  
-**Native charts:** Sales and Profit by Segment; customer count and sales by segment; top customer table only if a privacy-safe display is appropriate.  
+**Charts:** Sales and Profit by Segment; customer count and sales by segment; top customer table only if a privacy-safe display is appropriate.  
 **Slicers:** Order Date, Region, Segment, Category.  
 **Privacy:** avoid exposing customer names in screenshots or public repository artifacts unless explicitly approved.
 
@@ -46,35 +46,47 @@
 
 **Audience / decision:** monitor order returns and available shipping-mode mix.  
 **KPIs:** Returned Orders, Return Rate, Order Count, Sales.  
-**Native charts:** Returned Orders by Year, Region, Segment, Ship Mode; Ship Mode mix.  
+**Charts:** Returned Orders by Year, Region, Segment, Ship Mode; Ship Mode mix.  
 **Slicers:** Order Date, Region, Segment, Ship Mode.  
 **Caveat:** Return rows are order-level and all 296 IDs match. Ship Date cannot support shipping-time KPIs until its format is resolved.
 
 ## HTML Content implementation decision
 
-Use the HTML Content visual by Daniel Marsh-Patrick for high-quality presentation components (KPI cards, explanatory panels, labels, icons, and suitable static SVG). Prefer HTML Content Secure if its supported tag/style set meets the design because it is certified; use Regular only when a verified feature unavailable in Secure is genuinely required. Confirm the exact AppSource edition and installed version in Power BI Desktop before writing edition-specific code.
+Use the HTML Content visual by Daniel Marsh-Patrick for custom KPI cards, panels, SVG charts, and other presentation elements where its verified capabilities meet the requirement. Confirm the installed edition and version before writing edition-specific markup.
 
-The dashboard must not rely on SVG click handlers to create Power BI selections. Native Power BI charts will be used for analytical marks that must cross-filter or highlight other visuals. HTML Content is not a substitute for native slicer controls or genuine chart data-point selection. No JavaScript-based interaction is assumed.
+HTML Content can provide genuine Power BI cross-filtering for data-bound elements, but only when its summarized dataset contains row context that Power BI can reconcile:
+- Add one or more identifying columns (and optionally measures) to the visual's **Context** data role so each displayed mark has a corresponding dataset row.
+- Enable the visual's cross-filter interaction property; the documented default is off.
+- Render marks from those data rows (for example, via the documented templates / row rendering pattern) rather than emitting unrelated decorative SVG shapes from a single text-only measure.
+- A single-measure / Values-only giant HTML string has no individual row context, so it cannot provide per-mark cross-filtering.
+- Tooltips and context-menu/drillthrough behavior also depend on the visual having suitable Context fields.
 
-Official references:
-- Visual editions: https://html-content.com/docs/visual-editions
-- Change log: https://html-content.com/docs/change-log
-- Regular AppSource listing: https://marketplace.microsoft.com/en-ae/product/WA200001930
-- Secure AppSource listing: https://marketplace.microsoft.com/en-us/product/coacervolimited1596856650797.htmlcontent_certified
+The implementation must not assume that an arbitrary SVG click handler creates a Power BI selection. The HTML Content visual itself must own the interaction through its documented data-row/context mechanism. When the chart's marks cannot be mapped to the data role, use a native Power BI visual for that chart. HTML Content remains suitable for cards and panels even where no data-point interaction is needed.
 
-The official documentation lists separate Regular and Secure editions; the Regular edition has broader HTML/CSS/SVG capability, while Secure is certified and sanitizes the content. The latest documented 2.0.0 change-log entry is dated 2026-09-24. This is a planning reference, not evidence that a particular edition is installed or tested in this project.
+Official technical references:
+- [Visual Editions](https://html-content.com/docs/visual-editions)
+- [Interactivity and Cross-Filtering](https://html-content.com/docs/interactivity)
+- [Templates](https://html-content.com/docs/templates)
+- [Diagnostics](https://html-content.com/docs/diagnostics)
+- [Change Log](https://html-content.com/docs/change-log)
+- [Regular AppSource listing](https://marketplace.microsoft.com/en-ae/product/WA200001930)
+- [Secure AppSource listing](https://marketplace.microsoft.com/en-us/product/coacervolimited1596856650797.htmlcontent_certified)
+
+The current documentation is for visual version 2.0. The Regular edition permits broader HTML/CSS/SVG capabilities and documented scripting patterns. HTML Content Secure is certified, sanitizes input, and supports a reduced tag/attribute subset; scripting is unavailable in Secure. Start with Secure if its supported set covers the design; use Regular only for a required capability that cannot be implemented safely in Secure. Confirm the actual installed AppSource visual, edition and version in the target Power BI Desktop before implementation. Documentation availability does not prove installation or runtime behavior in this report.
 
 ## Required interaction matrix
 
 | Source selection | Expected targets | Clear behavior | Test status |
 |---|---|---|---|
-| Year/month bar or point | All time-aware KPIs and relevant charts | Clear selection restores current slicer-only state | NOT TESTED |
-| Category / Sub-Category bar | Sales, Profit, Margin, quantity, customer/order counts, relevant product tables | Clear selection restores current slicer-only state | NOT TESTED |
-| Region / State bar | Region-aware KPIs, sales/profit charts, returns | Clear selection restores current slicer-only state | NOT TESTED |
-| Segment bar | Segment-aware KPIs and charts | Clear selection restores current slicer-only state | NOT TESTED |
-| Ship Mode bar | Ship-mode breakdowns and eligible KPIs | Clear selection restores current slicer-only state | NOT TESTED |
-| Product Variant bar | Sales-side KPIs and charts; returned-order numerator via TREATAS | Clear selection restores current slicer-only state | NOT TESTED |
+| Year/month mark in Context-enabled HTML or native chart | All time-aware KPIs and relevant charts | Clear selection restores slicer-only state | NOT TESTED |
+| Category / Sub-Category mark | Sales, Profit, Margin, quantity, customer/order counts, relevant product tables | Clear selection restores slicer-only state | NOT TESTED |
+| Region / State mark | Region-aware KPIs, sales/profit charts, returns | Clear selection restores slicer-only state | NOT TESTED |
+| Segment mark | Segment-aware KPIs and charts | Clear selection restores slicer-only state | NOT TESTED |
+| Ship Mode mark | Ship-mode breakdowns and eligible KPIs | Clear selection restores slicer-only state | NOT TESTED |
+| Product Variant mark | Sales-side KPIs and charts; returned-order numerator via TREATAS | Clear selection restores slicer-only state | NOT TESTED |
 | Native date / region / segment slicer | All connected visuals | Removing slicer filter restores prior state | NOT TESTED |
+
+For every HTML chart, record its Context fields, aggregation grain, cross-filter Enable setting, selected-mark behavior, clear-selection behavior, slicer combination behavior, and targets. Test single and multiple selection where supported, no selection, and unrelated visuals. If a visual cannot pass, replace only that chart with a native visual or document the exact limitation; do not silently reduce the interaction requirement.
 
 ## Desktop and mobile
 
