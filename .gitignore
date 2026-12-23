@@ -1,0 +1,19 @@
+# Source data (contains customer names and order-level records; keep local)
+data/raw/*
+!data/raw/README.md
+*.xlsx
+*.xls
+*.csv
+# Power BI binary releases are published as GitHub Release assets, not Git blobs
+*.pbix
+# Local Power BI / tooling caches
+.cache/
+.temp/
+**/.pbi/
+**/Cache.abf
+**/AnalysisServicesWorkspaces/
+# OS/editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+*.log

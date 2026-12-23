@@ -1,0 +1,61 @@
+{
+  "source_workbook": "1- Raw Data - Business Data Set(2).xlsx",
+  "sheets": {
+    "Orders": {
+      "rows": 9994,
+      "columns": 20,
+      "headers": ["Row ID", "Order ID", "Order Date", "Ship Date", "Ship Mode", "Customer ID", "Customer Name", "Segment", "Location", "State", "Postal Code", "Region", "Product ID", "Category", "Sub-Category", "Product Name", "Sales", "Quantity", "Discount", "Profit"]
+    },
+    "Return": {"rows": 296, "columns": 2, "headers": ["Returned", "Order ID"]},
+    "People": {"rows": 4, "columns": 2, "headers": ["Person", "Region"]}
+  },
+  "profile": {
+    "populated_cells": 200480,
+    "blank_cells": 0,
+    "orders_exact_duplicate_rows": 0,
+    "row_id_distinct": 9994,
+    "row_id_nonblank": 9994,
+    "product_ids_with_multiple_names": 32,
+    "product_names_with_multiple_ids": 16,
+    "location_values_with_multiple_states": 57,
+    "postal_code_storage_types": {"numeric": 9983, "text": 11},
+    "ship_date_text_length_counts": {"8": 1797, "9": 5638, "10": 2559},
+    "order_ids_with_inconsistent_header_values": 0,
+    "duplicate_order_product_pairs": 8,
+    "negative_profit_order_lines": 1871,
+    "return_order_ids": 296,
+    "unmatched_return_order_ids": 0
+  },
+  "totals": {
+    "sales": 2297200.86,
+    "profit": 286397.02,
+    "quantity": 37873,
+    "orders": 5009,
+    "customers": 793,
+    "product_ids": 1862,
+    "product_names": 1850,
+    "returned_orders": 296,
+    "profit_margin": 0.124672,
+    "return_order_rate": 0.059094
+  },
+  "order_date_range": {"min": "2014-01-03", "max": "2017-12-30"},
+  "sales_profit_by_year": [
+    {"year": 2014, "sales": 484247.50, "profit": 49543.97, "order_lines": 1993},
+    {"year": 2015, "sales": 470532.51, "profit": 61618.60, "order_lines": 2102},
+    {"year": 2016, "sales": 609205.60, "profit": 81795.17, "order_lines": 2587},
+    {"year": 2017, "sales": 733215.26, "profit": 93439.27, "order_lines": 3312}
+  ],
+  "sales_profit_by_category": [
+    {"category": "Furniture", "sales": 741999.80, "profit": 18451.27, "order_lines": 2121},
+    {"category": "Office Supplies", "sales": 719047.03, "profit": 122490.80, "order_lines": 6026},
+    {"category": "Technology", "sales": 836154.03, "profit": 145454.95, "order_lines": 1847}
+  ],
+  "sales_profit_by_region": [
+    {"region": "Central", "sales": 501239.89, "profit": 39706.36, "order_lines": 2323},
+    {"region": "East", "sales": 678781.24, "profit": 91522.78, "order_lines": 2848},
+    {"region": "South", "sales": 391721.91, "profit": 46749.43, "order_lines": 1620},
+    {"region": "West", "sales": 725457.82, "profit": 108418.45, "order_lines": 3203}
+  ],
+  "currency_code_declared": false,
+  "customer_level_values_emitted": false
+}

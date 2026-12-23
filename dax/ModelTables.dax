@@ -1,0 +1,63 @@
+// Create these calculated tables only after Power Query tables are loaded and validated.
+// Model tables: Orders, Returns, People.
+
+DimDate =
+VAR MinOrderDate = MINX ( ALL ( Orders ), Orders[Order Date] )
+VAR MaxOrderDate = MAXX ( ALL ( Orders ), Orders[Order Date] )
+RETURN
+    ADDCOLUMNS (
+        CALENDAR (
+            DATE ( YEAR ( MinOrderDate ), 1, 1 ),
+            DATE ( YEAR ( MaxOrderDate ), 12, 31 )
+        ),
+        "Year", YEAR ( [Date] ),
+        "Quarter", "Q" & FORMAT ( [Date], "Q" ),
+        "Month Number", MONTH ( [Date] ),
+        "Month", FORMAT ( [Date], "MMM" ),
+        "Year-Month", FORMAT ( [Date], "yyyy-MM" ),
+        "YearMonthSort", YEAR ( [Date] ) * 100 + MONTH ( [Date] ),
+        "Day", DAY ( [Date] ),
+        "Weekday", FORMAT ( [Date], "ddd" )
+    )
+
+DimCustomer =
+DISTINCT (
+    SELECTCOLUMNS (
+        Orders,
+        "Customer ID", Orders[Customer ID],
+        "Customer Name", Orders[Customer Name],
+        "Segment", Orders[Segment]
+    )
+)
+
+DimOrder =
+VAR OrderKeys = DISTINCT ( SELECTCOLUMNS ( Orders, "Order ID", Orders[Order ID] ) )
+RETURN
+    ADDCOLUMNS (
+        OrderKeys,
+        "Order Date", CALCULATE ( SELECTEDVALUE ( Orders[Order Date] ) ),
+        "Customer ID", CALCULATE ( SELECTEDVALUE ( Orders[Customer ID] ) ),
+        "Ship Mode", CALCULATE ( SELECTEDVALUE ( Orders[Ship Mode] ) ),
+        "Segment", CALCULATE ( SELECTEDVALUE ( Orders[Segment] ) ),
+        "Region", CALCULATE ( SELECTEDVALUE ( Orders[Region] ) ),
+        "State", CALCULATE ( SELECTEDVALUE ( Orders[State] ) ),
+        "Postal Code", CALCULATE ( SELECTEDVALUE ( Orders[Postal Code] ) )
+    )
+
+DimProductVariant =
+DISTINCT (
+    SELECTCOLUMNS (
+        Orders,
+        "Product Variant Key", Orders[Product Variant Key],
+        "Product ID", Orders[Product ID],
+        "Product Name", Orders[Product Name],
+        "Category", Orders[Category],
+        "Sub-Category", Orders[Sub-Category]
+    )
+)
+
+// After creation:
+// 1) Mark DimDate as the date table using DimDate[Date].
+// 2) Sort DimDate[Month] by DimDate[Month Number].
+// 3) Sort DimDate[Year-Month] by DimDate[YearMonthSort].
+// 4) Create the relationships listed in docs/SEMANTIC_MODEL.md.
