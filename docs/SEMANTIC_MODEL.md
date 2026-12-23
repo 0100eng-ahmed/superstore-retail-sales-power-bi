@@ -1,57 +1,65 @@
-# Semantic model proposal
+# Semantic model — implemented PBIP source
 
-## Verified grain
+## Grain and table inventory
 
-`Orders` is a transaction-line fact candidate with one row per `Row ID` (9,994 distinct values). `Order ID` repeats across lines (5,009 distinct orders), so it is not the line-grain key. `Return` is an order-level fact/flag table (296 unique returned order IDs). `People` is a four-row region assignment lookup.
-
-## Proposed tables
-
-| Table | Role | Grain / key | Readiness |
-|---|---|---|---|
-| Orders | FactSales | One source row per `Row ID` | READY for line-level additive Sales, Profit, Quantity after typing and validation |
-| Returns | FactReturns | One row per returned `Order ID` | READY as order-level return flag; 296 keys matched |
-| DimOrder | Dimension / bridge | One row per `Order ID`; order-header attributes | READY; order-header consistency tested |
-| DimDate | Date dimension | One row per calendar date | CONDITIONAL on Order Date conversion and Date Table marking |
-| DimCustomer | Dimension | One row per `Customer ID` | READY; customer ID/name/segment mappings consistent |
-| People (rename to DimRegion if approved) | Dimension | One row per Region | READY; one person per region |
-| DimProductVariant | Dimension | One row per unique `(Product ID, Product Name)` pair | CONDITIONAL; safe composite key but 32 Product ID conflicts need disclosure |
-| Ship Date / shipping duration | Not modelled yet | Source text not validated | UNSUPPORTED pending source correction |
-| Geography dimension | Optional | City + State (and optionally normalized ZIP) | CONDITIONAL; `Location` alone is not unique to state |
-
-## Proposed relationships
-
-Use one-to-many, single-direction filtering from dimensions toward the order header and facts. Confirm column data types and uniqueness in Power BI before creating relationships.
-
-| One side | Many side | Active | Filter direction | Notes |
+| Table | Model role | Grain / key | Implemented source | Current status |
 |---|---|---|---|---|
-| DimDate[Date] | DimOrder[Order Date] | Yes | Single | Active order-date relationship |
-| DimCustomer[Customer ID] | DimOrder[Customer ID] | Yes | Single | Customer table filters orders |
-| People[Region] | DimOrder[Region] | Yes | Single | Four-row region/owner lookup |
-| DimOrder[Order ID] | Orders[Order ID] | Yes | Single | Header-to-line relationship |
-| DimOrder[Order ID] | Returns[Order ID] | Yes | Single | Header-to-return relationship |
-| DimProductVariant[Product Variant Key] | Orders[Product Variant Key] | Yes | Single | Uses the composite descriptor; Product ID alone is not unique to Product Name |
+| `Orders` | FactSales | One row per source `Row ID` (9,994 lines) | Excel `Orders` sheet | Static model created; refresh not tested |
+| `DimOrder` | Order header dimension | One row per `Order ID` (5,009 orders) | Grouped from `Orders` | Header consistency checked in source profiling |
+| `DimCustomer` | Customer dimension | One row per `Customer ID` (793 customers) | Grouped from `Orders` | Customer ID to name/segment consistency checked |
+| `DimProductVariant` | Product descriptor dimension | One row per `Product Variant Key` | Grouped from `Orders` | Composite key is necessary because 32 Product IDs have multiple Product Names |
+| `DimDate` | Date dimension | One row per date; unique `Date` | Generated from min/max `Orders[Order Date]` | Full calendar years; table has `dataCategory: Time`, unique key `Date` |
+| `Returns` | Returned-order fact/flag | One row per returned `Order ID` (296 rows) | Excel `Return` sheet | All 296 IDs matched to Orders in source profile |
+| `People` | Region lookup | One row per Region (4 regions) | Excel `People` sheet | Region uniqueness checked |
 
-No many-to-many or bidirectional relationships are proposed. Do not create a direct Returns-to-Orders relationship in addition to the DimOrder relationships.
+The fact grain is **order line**, not order header. `Orders[Row ID]` is unique (9,994/9,994). `Orders[Order ID]` is intentionally repeated because an order can contain multiple lines. Eight `(Order ID, Product ID)` pairs repeat, so that pair is not used as the fact key.
 
-## Calculated tables
+## Relationships in the current TMDL
 
-Create `DimOrder`, `DimCustomer`, `DimProductVariant`, and `DimDate` only after the Power Query outputs exist. Ready-to-review DAX table expressions are in `../dax/ModelTables.dax`.
+All six relationships are active and use `crossFilteringBehavior: oneDirection`. In TMDL, `fromColumn` is the many-side endpoint and `toColumn` is the one-side endpoint; filters flow from the one-side dimension to the many-side table.
+
+| One-side dimension | Many-side table | Relationship endpoint in TMDL | Notes |
+|---|---|---|---|
+| `DimDate[Date]` | `DimOrder[Order Date]` | `DimOrder[Order Date]` → `DimDate[Date]` | Active order-date relationship |
+| `DimCustomer[Customer ID]` | `DimOrder[Customer ID]` | `DimOrder[Customer ID]` → `DimCustomer[Customer ID]` | Customer filtering reaches order lines via DimOrder |
+| `People[Region]` | `DimOrder[Region]` | `DimOrder[Region]` → `People[Region]` | Four unique region owners |
+| `DimOrder[Order ID]` | `Orders[Order ID]` | `Orders[Order ID]` → `DimOrder[Order ID]` | Order header filters line fact |
+| `DimOrder[Order ID]` | `Returns[Order ID]` | `Returns[Order ID]` → `DimOrder[Order ID]` | Returned IDs are unique in Returns and match DimOrder |
+| `DimProductVariant[Product Variant Key]` | `Orders[Product Variant Key]` | `Orders[Product Variant Key]` → `DimProductVariant[Product Variant Key]` | Provisional composite product descriptor |
+
+No bidirectional or many-to-many relationship is created. `Orders` and `Returns` are not directly related to each other; both connect to `DimOrder`.
 
 ## Date strategy
 
-- Use `Order Date` as the active reporting date.
-- Convert its Excel serials to a true date and verify the observed range (2014-01-03 to 2017-12-30).
-- Mark `DimDate[Date]` as the model date table.
-- Sort month labels by month number and year-month labels by a numeric `YYYYMM` sort key.
-- Do not create a Ship Date role-playing relationship until `Ship Date` is cleaned and verified. Do not invent a fiscal year boundary.
+- `DimDate` is generated in Power Query from January 1 of the minimum order year through December 31 of the maximum order year.
+- In TMDL, `DimDate` has `dataCategory: Time`; its `Date` column is `dateTime` and marked `isKey`.
+- Month is sorted by Month Number; Year-Month is sorted by numeric YearMonthSort.
+- The active reporting date is `DimDate[Date]` → `DimOrder[Order Date]`.
+- Prior-year measures use classic `SAMEPERIODLASTYEAR` and therefore require date-table metadata to load correctly. Confirm the date-table status in Desktop after first open.
+- `Ship Date` remains text. No shipping-time measures or Ship Date relationship are created.
 
-## Filter-context note for returns
+Microsoft's date-table guidance requires a continuous, unique, nonblank date column spanning complete years for classic time intelligence; the generated calendar meets those structural design rules by construction, but the model still needs a Desktop refresh test. See [Microsoft date-table guidance](https://learn.microsoft.com/en-us/power-bi/guidance/model-date-tables) and [TMDL/time-intelligence guidance](https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-time-intelligence).
 
-The source `Returns` table contains Order ID only. A product filter reaches `Orders` through `DimProductVariant`, but it does not naturally filter `Returns`. The proposed `[Returned Orders]` measure uses `TREATAS(VALUES(Orders[Order ID]), Returns[Order ID])` so the numerator reflects the currently visible order set, including product selections. Test this with product, customer, region, and date filters in Power BI before treating the return-rate KPI as production-ready.
+## Filter-context behavior for returns
 
-## Unresolved design decisions
+`Returns` has only order ID and a Returned status. Product selections do not naturally filter the order header table; they filter `Orders` through `DimProductVariant`. The `[Returned Orders]` measure projects the currently visible `Orders[Order ID]` set into `Returns[Order ID]` via `TREATAS`. This design is intended to make the returned-order numerator respond to product, customer, date, region, segment, and ship-mode filters. It must be verified with actual Desktop tests before the return KPI is accepted for production.
 
-- Confirm the amount currency before applying a currency format.
-- Confirm `Ship Date` source format or provide a clean source export.
-- Confirm whether Product ID conflicts are source errors or intentional variants.
-- Confirm whether City/State/ZIP geography is required in the first release.
+## Cleaning and transformation decisions
+
+- `Order Date`: converted from Excel date/datetime/serial values to a date.
+- `Ship Date`: retained as text pending a verified source format.
+- `Postal Code`: converted to text; digit-only values shorter than five characters are left-padded with zeroes.
+- `Location`: split into `Country` and `City`; keep `State` as the state identity. Do not use Location alone as a state/city key.
+- Product descriptor: `Product Variant Key = Product ID & "|" & Product Name`. This does not repair the source mapping conflict; it avoids pretending that Product ID alone uniquely identifies one product name.
+- Negative Profit and unusual records are preserved.
+- Currency symbol/code is omitted until the source owner confirms the currency.
+
+## Query architecture
+
+`SourceFilePath` is a blank text parameter in source control; users set it to the local workbook path in Power Query before refresh. `SourceWorkbook` is a shared Power Query expression used by `Orders`, `Returns`, and `People`. Derived dimensions (`DimOrder`, `DimCustomer`, `DimProductVariant`, `DimDate`) reference the cleaned `Orders` query.
+
+The model's seven tables are defined in `SuperstoreRetail.SemanticModel/definition/tables/*.tmdl`. The M query copies are in `power-query/`; the production model partitions are embedded in the TMDL table definitions.
+
+## Model acceptance still outstanding
+
+Static checks confirm table/column references, unique declared lineage tags, six relationship endpoint references to declared keys, and the intended single-direction relationship metadata. They do not prove Tabular engine parsing, cardinality after Power Query refresh, active status in Desktop, relationship propagation, or DAX execution. Those remain NOT TESTED.
