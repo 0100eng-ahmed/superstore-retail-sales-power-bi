@@ -10,7 +10,9 @@
 
 ## Automated source and data checks
 
-The release workflow regenerates the synthetic workbook, profiles it, validates the data contract, validates PBIP/PBIR JSON and TMDL inventory, compiles the Python scripts, packages the ZIP, and checks archive integrity.
+The release workflow regenerates the synthetic workbook, profiles it, validates the data contract, validates PBIP/PBIR JSON and TMDL inventory, checks that relationship declarations contain no unsupported `///` description annotations, compiles the Python scripts, packages the ZIP, and checks archive integrity.
+
+The previous PBIP package produced the Power BI Desktop error `Property 'description' is unknown and is not expected in the situation it appears.` Its root cause was a TMDL triple-slash description immediately above each `relationship` declaration. The new package build removes those six annotations; the explanatory text remains in `docs/SEMANTIC_MODEL.md`. This addresses the reported model-load error at the source-file level. The full runtime open/refresh still needs to be rechecked in Power BI Desktop.
 
 Expected structure:
 - Orders: 9,994 rows and 20 columns.
