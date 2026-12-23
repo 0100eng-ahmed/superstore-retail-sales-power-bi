@@ -53,10 +53,10 @@ The repeatable validator currently reports:
 - No raw .xlsx file is included in the project source directory.
 - Zero static validation errors.
 
-Run from the extracted project root:
+Run from the extracted PBIP project root (the PBIP archive contains the report/model; the supporting scripts and aggregate profile are in the repository tree):
 
 ```bash
-python scripts/validate_project.py
+python scripts/validate_project_static.py
 python scripts/validate_profile.py
 python -m py_compile scripts/*.py
 ```
@@ -68,13 +68,7 @@ python scripts/profile_workbook.py "/path/to/1- Raw Data - Business Data Set.xls
 python scripts/validate_profile.py reports/profile_run.json
 ```
 
-To rebuild the generated PBIP report/model folders:
-
-```bash
-python scripts/build_pbip_scaffold.py --output-dir .
-```
-
-**Warning:** the builder regenerates the `SuperstoreRetail.Report` and `SuperstoreRetail.SemanticModel` folders from its source definitions. Back up those folders before rebuilding if they have been manually edited.
+The public repository includes the static validator, workbook profiler, aggregate-only profile JSON, and profile reconciliation script. The PBIP report/model archive is generated source; it still needs Power BI Desktop for model refresh, rendering, and final PBIX save.
 
 ## PBIP source package
 
