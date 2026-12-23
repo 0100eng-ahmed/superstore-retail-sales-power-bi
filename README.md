@@ -55,7 +55,8 @@ The analytical data marks use native Power BI charts so selecting a bar/point ca
 - `docs/` — data profile, data-quality findings, semantic model, dashboard specification, HTML Content implementation notes, validation status.
 - `power-query/` — reusable Power Query M query definitions.
 - `dax/` — calculated-table and measure definitions.
-- `reports/` — aggregate-only findings; no customer-level records.
+- `reports/` — aggregate-only findings and workbook profile; no customer-level records.
+- `scripts/` — aggregate-only workbook profiler and PBIP/profile static validators.
 - `data/raw/` — local-only source workbook location (ignored by Git).
 - `artifacts/` — downloadable PBIP source archives.
 
@@ -71,7 +72,7 @@ The supplied workbook is not committed. It contains customer names and row-level
 
 ## Open the project
 
-1. Download and extract the complete PBIP source package.
+1. Download and extract the generated PBIP project archive.
 2. Keep a local copy of the source workbook and place it in `data/raw/`.
 3. Open the `.pbip` file in Power BI Desktop.
 4. Set the text parameter `SourceFilePath` to the full local workbook path.
@@ -96,6 +97,21 @@ The checked-in project validator has passed:
 | HTML Content Secure binding | PASS — source configuration check |
 | Source workbook profile | PASS — 16/16 checks |
 | Source workbook privacy scan | PASS — raw XLSX excluded from the source package |
+
+Run the published checks from the repository root:
+
+```bash
+python scripts/validate_project_static.py
+python scripts/validate_profile.py
+python -m py_compile scripts/*.py
+```
+
+To regenerate the aggregate-only profile from the local workbook:
+
+```bash
+python scripts/profile_workbook.py "path/to/1- Raw Data - Business Data Set.xlsx" --output reports/profile_run.json
+python scripts/validate_profile.py reports/profile_run.json
+```
 
 These are **static source checks**, not Power BI Desktop runtime tests.
 
