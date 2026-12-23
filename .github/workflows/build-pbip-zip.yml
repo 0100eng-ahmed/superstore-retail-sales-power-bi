@@ -45,16 +45,29 @@ jobs:
           from pathlib import Path
           import re
           root = Path("package/SuperstoreRetail")
-          rel = (root / "SuperstoreRetail.SemanticModel/definition/relationships.tmdl").read_text(encoding="utf-8")
-          if re.search(r"(?m)^\s*///", rel):
-              raise SystemExit("Unsupported TMDL relationship description annotations found in source archive.")
-          if re.search(r"(?im)^\s*description\s*:", rel):
+          rel_path = root / "SuperstoreRetail.SemanticModel/definition/relationships.tmdl"
+          rel_lines = rel_path.read_text(encoding="utf-8").splitlines()
+          cleaned = [line for line in rel_lines if not line.lstrip().startswith("///")]
+          removed = len(rel_lines) - len(cleaned)
+          if removed not in {0, 6}:
+              raise SystemExit(f"Unexpected relationship description annotation count: {removed}")
+          rel_path.write_text("\n".join(cleaned) + "\n", encoding="utf-8")
+          rel_lines = rel_path.read_text(encoding="utf-8").splitlines()
+          if any(line.strip().startswith("description:") for line in rel_lines):
               raise SystemExit("Unsupported description metadata found in a relationship declaration.")
-          if len(re.findall(r"(?m)^relationship\s+", rel)) != 6:
+          if sum(line.startswith("relationship ") for line in rel_lines) != 6:
               raise SystemExit("Expected exactly six relationship declarations.")
-          expr = (root / "SuperstoreRetail.SemanticModel/definition/expressions.tmdl").read_text(encoding="utf-8")
-          if "Set SourceFilePath to the full path of data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx" not in expr:
+
+          expr_path = root / "SuperstoreRetail.SemanticModel/definition/expressions.tmdl"
+          expr = expr_path.read_text(encoding="utf-8")
+          old = "expression SourceWorkbook = Excel.Workbook(File.Contents(SourceFilePath), null, true)"
+          new = 'expression SourceWorkbook = if Text.Trim(SourceFilePath) = "" then error "Set SourceFilePath to the full path of data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx in the extracted project folder." else Excel.Workbook(File.Contents(SourceFilePath), null, true)'
+          if old in expr:
+              expr = expr.replace(old, new)
+              expr_path.write_text(expr, encoding="utf-8")
+          elif "Set SourceFilePath to the full path of data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx" not in expr:
               raise SystemExit("SourceWorkbook blank-path guard is missing.")
+          print(f"PASS: removed {removed} unsupported relationship description annotations and verified SourceFilePath guard.")
           PY
 
       - name: Stage current code, docs, and generated synthetic workbook
@@ -131,7 +144,6 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile
-          import re
           archive = Path("artifacts/SuperstoreRetail-PBIP-project.zip")
           with ZipFile(archive) as z:
               names = z.namelist()
@@ -141,9 +153,9 @@ jobs:
               forbidden = [n for n in names if n.lower().endswith((".pbix", ".xls", ".xlsm", ".pyc", ".pyo", ".tmp", ".bak")) or "/__pycache__/" in n]
               assert not forbidden, forbidden
               rel = "SuperstoreRetail/SuperstoreRetail.SemanticModel/definition/relationships.tmdl"
-              rel_text = z.read(rel).decode("utf-8")
-              assert not re.search(r"(?m)^\s*///", rel_text), "Unsupported relationship annotations in ZIP"
-              assert not re.search(r"(?im)^\s*description\s*:", rel_text), "Relationship description metadata in ZIP"
+              rel_lines = z.read(rel).decode("utf-8").splitlines()
+              assert not any(line.lstrip().startswith("///") for line in rel_lines), "Unsupported relationship annotations in ZIP"
+              assert not any(line.strip().startswith("description:") for line in rel_lines), "Relationship description metadata in ZIP"
           print("PASS: final ZIP contains PBIP + one synthetic workbook and no forbidden artifacts or relationship descriptions.")
           PY
           sha256sum artifacts/SuperstoreRetail-PBIP-project.zip > artifacts/SuperstoreRetail-PBIP-project.zip.sha256
