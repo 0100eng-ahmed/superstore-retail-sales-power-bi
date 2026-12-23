@@ -1,23 +1,24 @@
-// Power Query M — source query for the Orders sheet.
+// Power Query M reference for the Orders partition embedded in
+// SuperstoreRetail.SemanticModel/definition/tables/Orders.tmdl.
 // Create a text parameter named SourceFilePath with the full local workbook path.
+// This script is kept aligned with the PBIP partition, including the derived
+// Country, City, and Product Variant Key columns consumed by the semantic model.
 let
     Source = Excel.Workbook(File.Contents(SourceFilePath), null, true),
     OrdersSheet = Source{[Item = "Orders", Kind = "Sheet"]}[Data],
     PromotedHeaders = Table.PromoteHeaders(OrdersSheet, [PromoteAllScalars = true]),
     NormalizeOrderDate = Table.TransformColumns(
         PromotedHeaders,
-        {
-            {
-                "Order Date",
-                each
-                    if _ = null then null
-                    else if Value.Is(_, type date) then Date.From(_)
-                    else if Value.Is(_, type datetime) then Date.From(_)
-                    else if Value.Is(_, type number) then Date.AddDays(#date(1899, 12, 30), Number.From(_))
-                    else Date.FromText(Text.From(_), [Culture = "en-US"]),
-                type date
-            }
-        }
+        {{
+            "Order Date",
+            each
+                if _ = null then null
+                else if Value.Is(_, type date) then Date.From(_)
+                else if Value.Is(_, type datetime) then Date.From(_)
+                else if Value.Is(_, type number) then Date.AddDays(#date(1899, 12, 30), Number.RoundDown(Number.From(_), 0))
+                else Date.FromText(Text.From(_), [Culture = "en-US"]),
+            type date
+        }}
     ),
     SetTypes = Table.TransformColumnTypes(
         NormalizeOrderDate,
@@ -65,17 +66,29 @@ let
     ),
     NormalizePostalCode = Table.TransformColumns(
         TrimText,
-        {{"Postal Code", each if _ = null then null else Text.PadStart(Text.From(_), 5, "0"), type text}}
+        {{"Postal Code", each
+            if _ = null then null
+            else if Text.Length(Text.Trim(_)) = 0 then null
+            else if Text.Length(Text.Trim(_)) < 5 and Text.Remove(Text.Trim(_), {"0".."9"}) = "" then Text.PadStart(Text.Trim(_), 5, "0")
+            else Text.Trim(_), type text}}
+    ),
+    AddCountry = Table.AddColumn(
+        NormalizePostalCode,
+        "Country",
+        each try Text.Trim(Text.BeforeDelimiter([Location], ",")) otherwise null,
+        type text
+    ),
+    AddCity = Table.AddColumn(
+        AddCountry,
+        "City",
+        each try Text.Trim(Text.AfterDelimiter([Location], ",")) otherwise null,
+        type text
     ),
     AddProductVariantKey = Table.AddColumn(
-        NormalizePostalCode,
+        AddCity,
         "Product Variant Key",
-        each [Product ID] & "|" & [Product Name],
+        each Text.Combine({[Product ID], [Product Name]}, "|"),
         type text
     )
-
-    // Synthetic demo workbook: Ship Date is ISO date text. It remains text in
-    // this query to preserve the schema; add delivery-time analysis only after
-    // validating the date column in the chosen local source workbook.
 in
     AddProductVariantKey
