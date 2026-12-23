@@ -51,11 +51,11 @@ jobs:
           removed = len(rel_lines) - len(cleaned)
           if removed not in {0, 6}:
               raise SystemExit(f"Unexpected relationship description annotation count: {removed}")
-          rel_path.write_text("\\n".join(cleaned) + "\\n", encoding="utf-8")
-          rel = rel_path.read_text(encoding="utf-8")
-          if re.search(r"(?im)^\\s*description\\s*:", rel):
+          rel_path.write_text("\n".join(cleaned) + "\n", encoding="utf-8")
+          rel_lines = rel_path.read_text(encoding="utf-8").splitlines()
+          if any(line.strip().startswith("description:") for line in rel_lines):
               raise SystemExit("Unsupported description metadata found in a relationship declaration.")
-          if len(re.findall(r"(?m)^relationship\\s+", rel)) != 6:
+          if sum(line.startswith("relationship ") for line in rel_lines) != 6:
               raise SystemExit("Expected exactly six relationship declarations.")
 
           expr_path = root / "SuperstoreRetail.SemanticModel/definition/expressions.tmdl"
@@ -144,7 +144,6 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile
-          import re
           archive = Path("artifacts/SuperstoreRetail-PBIP-project.zip")
           with ZipFile(archive) as z:
               names = z.namelist()
@@ -154,9 +153,9 @@ jobs:
               forbidden = [n for n in names if n.lower().endswith((".pbix", ".xls", ".xlsm", ".pyc", ".pyo", ".tmp", ".bak")) or "/__pycache__/" in n]
               assert not forbidden, forbidden
               rel = "SuperstoreRetail/SuperstoreRetail.SemanticModel/definition/relationships.tmdl"
-              rel_text = z.read(rel).decode("utf-8")
-              assert not re.search(r"(?m)^\s*///", rel_text), "Unsupported relationship annotations in ZIP"
-              assert not re.search(r"(?im)^\s*description\s*:", rel_text), "Relationship description metadata in ZIP"
+              rel_lines = z.read(rel).decode("utf-8").splitlines()
+              assert not any(line.lstrip().startswith("///") for line in rel_lines), "Unsupported relationship annotations in ZIP"
+              assert not any(line.strip().startswith("description:") for line in rel_lines), "Relationship description metadata in ZIP"
           print("PASS: final ZIP contains PBIP + one synthetic workbook and no forbidden artifacts or relationship descriptions.")
           PY
           sha256sum artifacts/SuperstoreRetail-PBIP-project.zip > artifacts/SuperstoreRetail-PBIP-project.zip.sha256
