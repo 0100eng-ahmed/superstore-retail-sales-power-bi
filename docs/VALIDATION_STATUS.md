@@ -1,59 +1,60 @@
 # Validation and release status
 
-**Overall status: PARTIAL — PBIX RELEASE GATE NOT PASSED.**
+**Release status: PUBLISHED — PBIP SOURCE ZIP.** The user accepted an editable Power BI Project (`.pbip`) packaged as a ZIP as the delivery format. This is not a PBIX file. The source package is published and its GitHub asset metadata and SHA-256 have been verified.
 
-This project contains a generated PBIP source scaffold, a TMDL semantic model, PBIR report pages, Power Query and DAX definitions, aggregate workbook profiling, and repeatable static validation scripts. It is not yet a Power BI Desktop-tested report or a PBIX release.
+## Published artifact
 
-## Environment capability check
+- Release: [pbip-source-2dc64cd](https://github.com/0100eng-ahmed/superstore-retail-sales-power-bi/releases/tag/pbip-source-2dc64cd)
+- Direct download: [SuperstoreRetail-PBIP-project.zip](https://github.com/0100eng-ahmed/superstore-retail-sales-power-bi/releases/download/pbip-source-2dc64cd/SuperstoreRetail-PBIP-project.zip)
+- Asset size: **106,481 bytes**
+- SHA-256: `45729f4bf05297f5d763b31e92174677ea74bfe577fd09f8fc93a9e0a11fcb64`
+- Automated package workflow run: [GitHub Actions run #3](https://github.com/0100eng-ahmed/superstore-retail-sales-power-bi/actions/runs/51433118591) — **success**.
 
-The active build runtime is Linux. Python, openpyxl, LibreOffice, and the GitHub connector are available. Power BI Desktop, PowerShell, pbi-tools, a Tabular/DAX runtime, an XMLA model connection, and a supported PBIX conversion engine are not available in this runtime. LibreOffice is not a substitute for generating or validating a Power BI .pbix.
-
-Microsoft's PBIP project is a source-control format. Producing a PBIX from PBIP requires Power BI Desktop's Save As workflow. No unsupported conversion was used. See [Power BI project files](https://learn.microsoft.com/en-us/power-bi/developer/projects/projects-overview) and [TMDL view / PBIP](https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-tmdl-view).
-
-## Completed execution checkpoints
+## Completed checks
 
 | Stage | Status | Evidence |
 |---|---|---|
-| Repository identity and access | PASS | Exact repo `0100eng-ahmed/superstore-retail-sales-power-bi`; authenticated identity matches owner; Admin and Push true |
-| Repository preservation / safe workspace | PASS | Repository was empty; `project-foundation` branch created; Draft PR #1 opened to `main`; no user files or history overwritten |
-| Description | PASS | Repository description matches the description agreed before creation |
-| Topics | NOT DONE | No repository topics/settings write action was exposed by the connected GitHub toolset |
-| Full workbook inventory | PASS | Orders 9,994×20; Return 296×2; People 4×2 |
-| Full workbook profiling | PASS | `scripts/profile_workbook.py` inspected every populated row; aggregate-only output produced |
-| Profile reconciliation | PASS | `scripts/validate_profile.py`: 16/16 checks passed against the source baseline |
-| Data-quality / grain checks | PASS with disclosed exceptions | Row ID unique; no exact duplicate Orders rows; 8 repeated Order ID/Product ID pairs; product and ship-date exceptions documented |
-| Return referential integrity | PASS | 296 unique returned order IDs; zero unmatched IDs |
-| PBIP / PBIR source generation | PASS (generated source) | Three-page PBIP source project generated in a clean test directory |
-| PBIP static structure | PASS | `scripts/validate_project.py`: 36 JSON/PBIP/PBIR files parsed; 7 TMDL tables; 75 unique lineage tags; 6 single-direction relationships; 24 visuals; 36 DataFilter interactions; zero static errors |
-| Project regeneration smoke test | PASS (static) | Builder run with `--output-dir` into a clean test directory; static validator passed there too |
-| Python syntax checks | PASS | `python -m py_compile scripts/*.py` |
-| Power Query M engine | NOT TESTED | M queries reference one shared workbook connection; no Power Query engine/Power BI Desktop available |
-| DAX engine / query execution | NOT TESTED | Measures and references statically reviewed; no DAX/Tabular engine available |
-| TMDL model parse / deployment | NOT TESTED | TMDL metadata and references structurally checked; no Tabular model runtime available |
-| HTML Content edition / install | RESEARCHED, NOT INSTALLED/VERIFIED | PBIR targets published HTML Content Secure GUID; installed version and Desktop behavior not inspectable in this runtime |
-| Visual render / typography / clipping | NOT TESTED | Requires Power BI Desktop rendering |
-| Native chart-to-chart cross-filter | NOT TESTED | 36 explicit PBIR DataFilter interactions authored; end-to-end selection/clear tests require Desktop |
-| Native slicers / combined filters | NOT TESTED | Slicers authored as native dropdown visuals; runtime tests remain outstanding |
-| KPI/chart reconciliation in Desktop | NOT TESTED | Source totals reconciled independently; rendered report values still need Desktop comparison |
-| Desktop layout | STATIC LAYOUT ONLY | 1280×720 page geometry and visual bounds validated; no rendered screenshot |
-| Mobile layout | DESIGN SPECIFIED; NOT AUTHORED / NOT TESTED | Separate phone layout remains required |
-| Refresh / reopen test | NOT TESTED | No PBIX or refreshed model available |
-| PBIX artifact | NOT INCLUDED — user accepted PBIP ZIP source package | No real PBIX generated; Power BI Desktop or a supported conversion runtime unavailable |
-| GitHub ZIP source package | TO BE PUBLISHED BY VERIFIED RELEASE WORKFLOW | No verified PBIX exists; Release asset upload not attempted |
+| Repository access and identity | PASS | Owner account has Admin and Push access |
+| Safe project branch / review | PASS | Changes reviewed in PR #1; no existing source project overwritten |
+| Workbook inventory | PASS | Orders 9,994×20; Return 296×2; People 4×2 |
+| Full workbook profiling | PASS | All populated rows inspected; aggregate-only results produced |
+| Profile reconciliation | PASS | `validate_profile.py`: 16/16 checks passed |
+| Row identity / duplicate check | PASS | Row ID unique; no exact duplicate Orders rows |
+| Returned-order referential integrity | PASS | 296 distinct return IDs; no unmatched IDs |
+| Product dimension anomaly | DISCLOSED | 32 Product IDs have multiple Product Names; variant key used |
+| Ship Date anomaly | DISCLOSED | Mixed 8–10 digit text; not used for duration metrics |
+| PBIP/PBIR JSON validation | PASS | 36 JSON/PBIP/PBIR files parsed |
+| Semantic model structure | PASS (static) | 7 TMDL tables; 75 unique lineage tags; 6 single-direction relationships |
+| Report structure | PASS (static) | 3 pages; 24 visuals; 36 DataFilter interaction definitions |
+| Python syntax | PASS | `python -m py_compile scripts/*.py` |
+| ZIP packaging / archive integrity | PASS | Release workflow `unzip -t` reported no compressed-data errors |
+| Release asset identity | PASS | Name, size, and SHA-256 match the workflow output and GitHub Release asset metadata |
 
-## Static validator output
+## Runtime checks not performed
 
-The repeatable validator currently reports:
+The build runtime is Linux and has no Power BI Desktop, Power Query engine, Tabular/DAX runtime, XMLA model connection, or verified PBIX conversion engine. The following must remain **NOT TESTED** until the project is opened in a supported Power BI environment:
 
-- 36 JSON/PBIP/PBIR files parse successfully.
-- 7 TMDL tables with 75 unique lineage tags.
-- 6 single-direction relationships whose endpoints resolve to declared one-side key columns.
-- 3 report pages, 24 visuals, and 36 explicit DataFilter interactions.
-- Exactly one HTML Content Secure visual; analytic charts use native Power BI chart types.
-- No raw .xlsx file is included in the project source directory.
-- Zero static validation errors.
+- Power Query refresh and actual model load.
+- DAX measure execution and TMDL deployment/validation in a live semantic model.
+- HTML Content Secure installation, rendering, and sanitizer diagnostics.
+- Rendered visual layout, font sizes, clipping, visual performance, and export behavior.
+- Actual chart-point selection, multi-selection, clear-selection, cross-filtering, native slicer combinations, and KPI recalculation.
+- Separate phone/mobile layout authoring and rendering.
+- PBIX generation, reopen, and refresh. A PBIX is not included because the user accepted the PBIP ZIP source format for this release.
 
-Run from the extracted PBIP project root (the PBIP archive contains the report/model; the supporting scripts and aggregate profile are in the repository tree):
+## Project architecture checks
+
+The published source contains:
+
+- 7 semantic-model tables, 6 single-direction relationships, and 75 unique lineage tags.
+- 3 report pages, 24 visuals, and 36 explicit `DataFilter` interaction definitions.
+- Native analytical Power BI charts and native slicers. HTML Content Secure is used only for KPI presentation.
+- A separate phone-layout specification in [MOBILE_LAYOUT_SPEC.md](MOBILE_LAYOUT_SPEC.md); it is a design specification, not a completed mobile report.
+- No source XLSX, row-level customer table, or raw customer names in the release ZIP.
+
+## Re-run checks
+
+From the extracted project root:
 
 ```bash
 python scripts/validate_project_static.py
@@ -61,35 +62,16 @@ python scripts/validate_profile.py
 python -m py_compile scripts/*.py
 ```
 
-To profile the local workbook again without emitting row-level customer data:
+Static validation is not runtime validation. Do not interpret a passing JSON/TMDL inventory check as proof that Power BI Desktop successfully refreshes or renders the report.
 
-```bash
-python scripts/profile_workbook.py "/path/to/1- Raw Data - Business Data Set.xlsx" --output reports/profile_run.json
-python scripts/validate_profile.py reports/profile_run.json
-```
+## Known data limitations
 
-The public repository includes the static validator, workbook profiler, aggregate-only profile JSON, and profile reconciliation script. The PBIP report/model archive is generated source; it still needs Power BI Desktop for model refresh, rendering, and final PBIX save.
+- Currency is not declared in the workbook; report values are not labelled as USD.
+- 32 Product IDs map to multiple Product Names; product variants are handled with a composite key.
+- `Ship Date` has inconsistent text encodings and is excluded from shipping-duration analysis.
+- Postal Code is treated as text to preserve leading zeros.
+- `Location` alone is not a unique geography key; City + State is required.
 
-## PBIP source package
+## Release maintenance
 
-The PBIP archive is stored in the repository at [artifacts/SuperstoreRetail-PBIP-project.tar.xz](../artifacts/SuperstoreRetail-PBIP-project.tar.xz). Its Git blob SHA is `35547e4e0ab3103169411aec14a5b29e32083686` and the verified archive size is 11,432 bytes. The original raw Excel workbook is deliberately excluded.
-
-## Remaining release gates
-
-A page and project cannot be accepted until all of these pass in a supported Power BI environment:
-
-1. Open `SuperstoreRetail.pbip` in Power BI Desktop and resolve compatibility or missing-visual prompts.
-2. Set `SourceFilePath` to the local workbook path and successfully refresh the model.
-3. Verify actual row counts, model columns, key uniqueness, relationship cardinality, active status, and filter direction.
-4. Confirm `DimDate[Date]` is recognized as the date table and time-intelligence calculations execute correctly.
-5. Execute all DAX measures against the model and reconcile KPI/chart values under identical filters.
-6. Verify HTML Content Secure is installed, renders correctly, and has no sanitizer removals affecting the KPI layout.
-7. Test chart mark selection, multi-selection where supported, clear selection, each slicer independently, combined slicers, and unrelated-visual exclusions.
-8. Author and test a distinct phone/mobile layout.
-9. Reopen and refresh the report; inspect performance and edge cases.
-10. Use Power BI Desktop Save As to create a real .pbix, reopen it, confirm validity, and test visuals and slicers again.
-11. Upload the exact tested PBIX to a GitHub Release or reliable repository download location and verify the uploaded file name, size, and download URL.
-
-## Current blocker
-
-The current build runtime does not contain Power BI Desktop and there is no connected Power BI model or supported PBIX conversion service. I will not rename PBIP, source files, an archive, or a screenshot to .pbix. The PBIP source project is a valid interim artifact, but the mandatory PBIX release gate remains **NOT PASSED** until the steps above are completed in Power BI Desktop.
+The published project is available on `main` and through the GitHub Release linked above. Future changes can be made as normal follow-up commits and published as a new release. Runtime test results should be added here only after they are actually executed in Power BI Desktop or a supported equivalent.
