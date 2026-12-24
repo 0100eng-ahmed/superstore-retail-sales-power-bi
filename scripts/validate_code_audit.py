@@ -188,8 +188,8 @@ def main() -> int:
                     f"Multiline DAX expression is not indented deeper than its properties: "
                     f"{table_path.name}:{index + 1}"
                 )
-    if measure_count != 18:
-        fail(f"Expected 18 measures across TMDL tables; found {measure_count}")
+    if measure_count != 19:
+        fail(f"Expected 19 measures across TMDL tables; found {measure_count}")
 
     # 2) Match standalone DAX measure names and formulas to embedded TMDL measures.
     embedded_measures: dict[str, str] = {}
@@ -329,8 +329,10 @@ def main() -> int:
             walk_fields(query_state)
             if field_refs == 0:
                 fail(f"Visual has no recognized model field binding: {page_id}/{visual_id}")
-            if visual_type == "htmlContent443BE3AD55E043BF878BED274D3A6865" and "HTML Executive KPI Strip" not in json.dumps(query_state):
-                fail("HTML Content Secure visual is not bound to the HTML Executive KPI Strip measure")
+            if visual_type == "htmlContent443BE3AD55E043BF878BED274D3A6865":
+                query_text = json.dumps(query_state)
+                if not any(name in query_text for name in ("HTML Executive KPI Strip", "HTML Executive Context Panel")):
+                    fail("HTML Content Secure visual is not bound to a recognized dashboard presentation measure")
 
         interactions = page.get("visualInteractions", [])
         interaction_count += len(interactions)
@@ -340,21 +342,52 @@ def main() -> int:
             if source not in visual_map or target not in visual_map:
                 fail(f"Interaction references missing visual on {page_id}: {source} -> {target}")
                 continue
-            if visual_map[source] not in {"barChart", "columnChart", "lineChart"} or source == target or item.get("type") != "DataFilter":
+            if visual_map[source] not in {"barChart", "columnChart", "lineChart", "donutChart"} or source == target or item.get("type") != "DataFilter":
                 fail(f"Invalid chart interaction on {page_id}: {source} -> {target}")
             actual_pairs.add((source, target))
-        charts = {name for name, kind in visual_map.items() if kind in {"barChart", "columnChart", "lineChart"}}
-        targets = {name for name, kind in visual_map.items() if kind in {"barChart", "columnChart", "lineChart", "cardVisual", "tableEx", "htmlContent443BE3AD55E043BF878BED274D3A6865"}}
+        charts = {name for name, kind in visual_map.items() if kind in {"barChart", "columnChart", "lineChart", "donutChart"}}
+        targets = {name for name, kind in visual_map.items() if kind in {"barChart", "columnChart", "lineChart", "donutChart", "cardVisual", "tableEx", "htmlContent443BE3AD55E043BF878BED274D3A6865"}}
         expected_pairs = {(source, target) for source in charts for target in targets if source != target}
         if actual_pairs != expected_pairs:
             fail(f"Interaction matrix mismatch on {page_id}: expected {len(expected_pairs)}, found {len(actual_pairs)}")
 
-    if visual_count != 24 or interaction_count != 36 or html_count != 1 or slicer_count != 11:
+    if visual_count != 33 or interaction_count != 70 or html_count != 4 or slicer_count != 11:
         fail(f"Unexpected report inventory: visuals={visual_count}, interactions={interaction_count}, HTML={html_count}, slicers={slicer_count}")
-    if chart_counts.get("barChart") != 6 or chart_counts.get("columnChart") != 2 or chart_counts.get("lineChart") != 2:
+    if chart_counts.get("barChart") != 5 or chart_counts.get("columnChart") != 2 or chart_counts.get("lineChart") != 2 or chart_counts.get("donutChart") != 1:
         fail(f"Unexpected native chart type inventory: {chart_counts}")
 
-    # 5) Release hygiene; keep only the synthetic workbook in the public package.
+    # 5) Executive UI acceptance: full-page shell plus native KPI and chart layout.
+    overview_page = next((definition / "pages" / pid for pid in page_ids
+                          if json.loads((definition / "pages" / pid / "page.json").read_text(encoding="utf-8")).get("displayName") == "Executive Overview"), None)
+    if overview_page is None:
+        fail("Executive Overview page is missing")
+    else:
+        overview_visuals = [
+            json.loads(path.read_text(encoding="utf-8"))
+            for path in (overview_page / "visuals").glob("*/visual.json")
+        ]
+        shell_visuals = [
+            visual for visual in overview_visuals
+            if visual.get("visual", {}).get("visualType") == "htmlContent443BE3AD55E043BF878BED274D3A6865"
+            and any(
+                projection.get("field", {}).get("Measure", {}).get("Property") == "HTML Executive KPI Strip"
+                for projection in visual.get("visual", {}).get("query", {}).get("queryState", {}).get("content", {}).get("projections", [])
+            )
+        ]
+        if len(shell_visuals) != 1 or shell_visuals[0].get("position", {}).get("width") != 1280 or shell_visuals[0].get("position", {}).get("height") != 720:
+            fail("Executive Overview must have one full-canvas HTML dashboard shell")
+        overview_types = [visual.get("visual", {}).get("visualType") for visual in overview_visuals]
+        if overview_types.count("cardVisual") != 6 or overview_types.count("donutChart") != 1:
+            fail("Executive Overview must contain six native KPI cards and one native product-mix donut")
+        if not any(
+            visual.get("visual", {}).get("query", {}).get("queryState", {}).get("content", {}).get("projections", [{}])[0]
+                .get("field", {}).get("Measure", {}).get("Property") == "HTML Executive Context Panel"
+            for visual in overview_visuals
+            if visual.get("visual", {}).get("visualType") == "htmlContent443BE3AD55E043BF878BED274D3A6865"
+        ):
+            fail("Executive Overview is missing its returns/data-source context panel")
+
+    # 6) Release hygiene; keep only the synthetic workbook in the public package.
     for path in ROOT.rglob("*"):
         if path.is_dir() and path.name in {"__pycache__", ".pytest_cache", ".mypy_cache"}:
             fail(f"Build cache found in package: {path.relative_to(ROOT)}")
@@ -379,7 +412,7 @@ def main() -> int:
     print(f"DAX measures parity: {len(embedded_measures)} measures; names and normalized formulas match")
     print("Power Query parity: Orders / People / Returns / DimProductVariant standalone scripts match embedded TMDL partitions")
     print("M lexical audit: no unquoted punctuation in field selectors across all standalone scripts and embedded partitions")
-    print("PBIR field and interaction audit: all 24 visuals bind to existing model fields within canvas bounds")
+    print("PBIR field and interaction audit: all 33 visuals bind to existing model fields within canvas bounds")
     print("TMDL relationship compatibility: six active single-direction relationships; no description metadata")
     print("Package hygiene: synthetic workbook only; no PBIX, raw XLS/XLSM, or Python cache artifacts")
     return 0
