@@ -163,7 +163,7 @@ jobs:
           cp data/synthetic/SuperstoreRetail_Synthetic_Data.xlsx package/SuperstoreRetail/data/synthetic/
           cp .gitattributes .gitignore package/SuperstoreRetail/
 
-          # Replace validators with the updated dashboard-aware checks.
+          # Decode and apply the reference-inspired dashboard design transformation.
           # Apply the reference-inspired report layout while retaining native charts, KPIs, and slicers.
           base64 -d scripts/apply_dashboard_design.py.gz.b64 | gzip -d > package/SuperstoreRetail/scripts/apply_dashboard_design.py
           python package/SuperstoreRetail/scripts/apply_dashboard_design.py --project-root package/SuperstoreRetail
