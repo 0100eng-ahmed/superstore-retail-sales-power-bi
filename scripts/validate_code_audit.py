@@ -138,6 +138,59 @@ def main() -> int:
         if "crossFilteringBehavior: oneDirection" not in block or not re.search(r"(?m)^\s*isActive\s*$", block):
             fail(f"Relationship {index} is not active and single-direction")
 
+    # 1b) TMDL multiline DAX expressions must be indented deeper than measure properties.
+    measure_count = 0
+    for table_path in sorted(tables_dir.glob("*.tmdl")):
+        lines = table_path.read_text(encoding="utf-8").splitlines()
+        for index, line in enumerate(lines):
+            stripped = line.lstrip("\\t ")
+            prefix = line[:len(line) - len(stripped)]
+            if not (stripped.startswith("measure ") and stripped.rstrip().endswith("=")):
+                continue
+            measure_count += 1
+            if " " in prefix:
+                fail(f"TMDL measure uses spaces in indentation: {table_path.name}:{index + 1}")
+            measure_indent = len(prefix)
+            property_indent = measure_indent + 1
+            property_index = None
+            for candidate in range(index + 1, len(lines)):
+                current = lines[candidate]
+                current_stripped = current.lstrip("\\t ")
+                current_prefix = current[:len(current) - len(current_stripped)]
+                if not current_stripped:
+                    continue
+                if len(current_prefix) == property_indent and any(
+                    current_stripped.startswith(key + ":")
+                    for key in ("formatString", "formatStringDefinition", "displayFolder", "lineageTag")
+                ):
+                    property_index = candidate
+                    break
+                if len(current_prefix) <= measure_indent and current_stripped.startswith(
+                    ("measure ", "column ", "partition ", "hierarchy ", "table ")
+                ):
+                    break
+            if property_index is None:
+                fail(f"No direct measure property boundary found: {table_path.name}:{index + 1}")
+                continue
+            expression_lines = [
+                current for current in lines[index + 1:property_index]
+                if current.strip()
+            ]
+            if not expression_lines:
+                fail(f"Empty multiline DAX expression: {table_path.name}:{index + 1}")
+                continue
+            expression_indents = [
+                len(current) - len(current.lstrip("\\t "))
+                for current in expression_lines
+            ]
+            if min(expression_indents) <= property_indent:
+                fail(
+                    f"Multiline DAX expression is not indented deeper than its properties: "
+                    f"{table_path.name}:{index + 1}"
+                )
+    if measure_count != 18:
+        fail(f"Expected 18 measures across TMDL tables; found {measure_count}")
+
     # 2) Match standalone DAX measure names and formulas to embedded TMDL measures.
     embedded_measures: dict[str, str] = {}
     for table_text in table_texts.values():
