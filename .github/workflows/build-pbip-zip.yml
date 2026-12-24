@@ -93,6 +93,53 @@ jobs:
               orders_path.write_text(orders_m, encoding="utf-8")
           if new_digits not in orders_m:
               raise SystemExit("Explicit digit character list is missing from Orders partition.")
+          # Normalize multiline DAX expressions in TMDL: the expression must
+          # be indented deeper than the measure's formatString/displayFolder properties.
+          orders_tmdl_path = root / "SuperstoreRetail.SemanticModel/definition/tables/Orders.tmdl"
+          measure_lines = orders_tmdl_path.read_text(encoding="utf-8").splitlines()
+          checked_measures = 0
+          fixed_measures = 0
+          property_keys = ("formatString", "formatStringDefinition", "displayFolder", "lineageTag")
+          for index, declaration in enumerate(measure_lines):
+              declaration_body = declaration.lstrip("\\t")
+              if not (declaration_body.startswith("measure ") and declaration_body.rstrip().endswith("=")):
+                  continue
+              declaration_indent = len(declaration) - len(declaration_body)
+              if declaration[:declaration_indent].strip():
+                  raise SystemExit(f"Invalid TMDL measure indentation at line {index + 1}")
+              property_indent = declaration_indent + 1
+              property_index = None
+              for candidate in range(index + 1, len(measure_lines)):
+                  current = measure_lines[candidate]
+                  current_body = current.lstrip("\\t")
+                  if not current_body.strip():
+                      continue
+                  current_indent = len(current) - len(current_body)
+                  if current_indent == property_indent and any(current_body.startswith(key + ":") for key in property_keys):
+                      property_index = candidate
+                      break
+                  if current_indent <= declaration_indent and current_body.startswith(("measure ", "column ", "partition ", "hierarchy ", "table ")):
+                      break
+              if property_index is None:
+                  raise SystemExit(f"No direct metadata property found for multiline measure at line {index + 1}")
+              expression_indexes = [j for j in range(index + 1, property_index) if measure_lines[j].strip()]
+              if not expression_indexes:
+                  raise SystemExit(f"Empty measure expression at line {index + 1}")
+              expression_indents = [len(measure_lines[j]) - len(measure_lines[j].lstrip("\\t")) for j in expression_indexes]
+              if min(expression_indents) < property_indent:
+                  raise SystemExit(f"Malformed measure expression indentation at line {index + 1}")
+              if min(expression_indents) == property_indent:
+                  for j in expression_indexes:
+                      measure_lines[j] = "\\t" + measure_lines[j]
+                  fixed_measures += 1
+              new_indents = [len(measure_lines[j]) - len(measure_lines[j].lstrip("\\t")) for j in expression_indexes]
+              if min(new_indents) <= property_indent:
+                  raise SystemExit(f"Measure expression is not deeper than metadata properties at line {index + 1}")
+              checked_measures += 1
+          if checked_measures != 18:
+              raise SystemExit(f"Expected 18 multiline DAX measures; found {checked_measures}")
+          orders_tmdl_path.write_text("\\n".join(measure_lines) + "\\n", encoding="utf-8")
+          print(f"PASS: fixed {fixed_measures}/{checked_measures} multiline DAX measure indentation blocks.")
           print(f"PASS: removed {removed} unsupported TMDL relationship descriptions; normalized {field_count} invalid M field identifier(s) and {digit_count} digit-range expression(s); verified SourceFilePath guard.")
           PY
 
