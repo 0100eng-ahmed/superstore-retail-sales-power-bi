@@ -164,8 +164,6 @@ jobs:
           cp .gitattributes .gitignore package/SuperstoreRetail/
 
           # Replace validators with the updated dashboard-aware checks.
-          base64 -d scripts/validate_code_audit.py.gz.b64 | gzip -d > package/SuperstoreRetail/scripts/validate_code_audit.py
-          base64 -d scripts/validate_project_static.py.gz.b64 | gzip -d > package/SuperstoreRetail/scripts/validate_project_static.py
           # Apply the reference-inspired report layout while retaining native charts, KPIs, and slicers.
           base64 -d scripts/apply_dashboard_design.py.gz.b64 | gzip -d > package/SuperstoreRetail/scripts/apply_dashboard_design.py
           python package/SuperstoreRetail/scripts/apply_dashboard_design.py --project-root package/SuperstoreRetail
