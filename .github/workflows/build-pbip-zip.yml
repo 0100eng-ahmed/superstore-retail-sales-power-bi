@@ -101,7 +101,7 @@ jobs:
           fixed_measures = 0
           property_keys = ("formatString", "formatStringDefinition", "displayFolder", "lineageTag")
           for index, declaration in enumerate(measure_lines):
-              declaration_body = declaration.lstrip("\\t")
+              declaration_body = declaration.lstrip("\t")
               if not (declaration_body.startswith("measure ") and declaration_body.rstrip().endswith("=")):
                   continue
               declaration_indent = len(declaration) - len(declaration_body)
@@ -111,7 +111,7 @@ jobs:
               property_index = None
               for candidate in range(index + 1, len(measure_lines)):
                   current = measure_lines[candidate]
-                  current_body = current.lstrip("\\t")
+                  current_body = current.lstrip("\t")
                   if not current_body.strip():
                       continue
                   current_indent = len(current) - len(current_body)
@@ -125,14 +125,14 @@ jobs:
               expression_indexes = [j for j in range(index + 1, property_index) if measure_lines[j].strip()]
               if not expression_indexes:
                   raise SystemExit(f"Empty measure expression at line {index + 1}")
-              expression_indents = [len(measure_lines[j]) - len(measure_lines[j].lstrip("\\t")) for j in expression_indexes]
+              expression_indents = [len(measure_lines[j]) - len(measure_lines[j].lstrip("\t")) for j in expression_indexes]
               if min(expression_indents) < property_indent:
                   raise SystemExit(f"Malformed measure expression indentation at line {index + 1}")
               if min(expression_indents) == property_indent:
                   for j in expression_indexes:
-                      measure_lines[j] = "\\t" + measure_lines[j]
+                      measure_lines[j] = "\t" + measure_lines[j]
                   fixed_measures += 1
-              new_indents = [len(measure_lines[j]) - len(measure_lines[j].lstrip("\\t")) for j in expression_indexes]
+              new_indents = [len(measure_lines[j]) - len(measure_lines[j].lstrip("\t")) for j in expression_indexes]
               if min(new_indents) <= property_indent:
                   raise SystemExit(f"Measure expression is not deeper than metadata properties at line {index + 1}")
               checked_measures += 1
