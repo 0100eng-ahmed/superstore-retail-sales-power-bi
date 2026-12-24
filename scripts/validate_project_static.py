@@ -95,7 +95,7 @@ for page_id in page_ids:
         if src not in visual_map or tgt not in visual_map:
             errors.append(f"Interaction points to missing visual on {page_id}")
             continue
-        if visual_map[src] not in {"barChart", "columnChart", "lineChart"} or src == tgt or item.get("type") != "DataFilter":
+        if visual_map[src] not in {"barChart", "columnChart", "lineChart", "donutChart"} or src == tgt or item.get("type") != "DataFilter":
             errors.append(f"Unexpected interaction definition on {page_id}")
         actual.add((src, tgt))
     charts = {n for n, t in visual_map.items() if t in {"barChart", "columnChart", "lineChart"}}
@@ -106,12 +106,12 @@ for page_id in page_ids:
 
 if len(page_ids) != 3:
     errors.append(f"Expected 3 pages, found {len(page_ids)}")
-if visual_total != 24:
-    errors.append(f"Expected 24 visuals, found {visual_total}")
-if interaction_total != 36:
-    errors.append(f"Expected 36 DataFilter interactions, found {interaction_total}")
-if html_total != 1:
-    errors.append(f"Expected one HTML Content Secure presentation visual, found {html_total}")
+if visual_total != 33:
+    errors.append(f"Expected 33 visuals, found {visual_total}")
+if interaction_total != 70:
+    errors.append(f"Expected 70 DataFilter interactions, found {interaction_total}")
+if html_total != 4:
+    errors.append(f"Expected four HTML Content Secure shell/panel visuals, found {html_total}")
 
 allowed = (ROOT / "data" / "synthetic" / "SuperstoreRetail_Synthetic_Data.xlsx").resolve()
 workbooks = [p.resolve() for p in ROOT.rglob("*.xlsx")]
