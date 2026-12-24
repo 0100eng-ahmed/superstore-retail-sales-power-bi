@@ -59,10 +59,23 @@ The workbook is included in the ZIP and also published as a separate release ass
 
 - 3 report pages: Executive Overview, Product Performance, Regional & Returns.
 - 7 semantic-model tables and 6 active, single-direction relationships.
-- 24 visuals and 36 explicit chart-to-visual `DataFilter` interaction definitions.
-- Native Power BI charts and slicers for actual report filtering; the HTML Content Secure visual is for KPI presentation only.
+- 33 visuals and 70 explicit chart-to-visual `DataFilter` interaction definitions.
+- Native Power BI charts, KPI cards, and slicers for actual report filtering; HTML Content Secure provides the unified navy sidebar/header and right-side context panel styling.
 - DAX measure definitions, Power Query M, TMDL model, PBIR report source, theme, profile reports, and validation scripts.
 - A mobile-layout design specification; the phone layout is not yet authored/tested in Desktop.
+
+## Dashboard design
+
+The three report pages use one application-style visual system inspired by the supplied reference:
+
+- A deep-navy vertical navigation rail and a compact white search/header bar.
+- A light gray-blue report canvas with consistent white panels, rounded corners, and restrained shadows.
+- Four native KPI cards and a wide annual performance chart on the Executive Overview.
+- Native regional comparison and category-mix charts, plus a monthly sales trend.
+- A dark returns/monitoring panel and a data-source summary rail.
+- Matching shell, spacing, and colors across Product Performance and Regional & Returns.
+
+All figures and labels are generated from the included synthetic Superstore workbook. The example reference's currency, country, ERP/CRM, and ticket numbers are not copied. Native Power BI visuals retain the analytical fields and filtering; HTML Content Secure is used for the static application shell and context-panel styling, not as a substitute for chart interactions.
 
 ## Synthetic-data design and caveats
 
@@ -89,4 +102,4 @@ python scripts/validate_code_audit.py
 python -m py_compile scripts/*.py
 ```
 
-The automated checks include 33 synthetic-data profile assertions, 10 data-behavior simulations across 1,328 dimension groups, 36 PBIP/PBIR JSON checks, TMDL schema and relationship checks, validation of correct multiline DAX expression indentation for all 18 measures, parity checks for all 18 DAX measures and all 4 Power Query scripts, report field-binding and interaction-matrix checks, Python compilation, and ZIP hygiene/integrity checks. They do not replace an actual refresh or interaction test in Power BI Desktop. See [CODE_AUDIT.md](docs/CODE_AUDIT.md) for the complete scope.
+The automated checks include 33 synthetic-data profile assertions, 10 data-behavior simulations across 1,328 dimension groups, 45 PBIP/PBIR JSON checks, TMDL schema and relationship checks, validation of correct multiline DAX expression indentation for all 19 measures, parity checks for all 19 DAX measures and all 4 Power Query scripts, report field-binding and interaction-matrix checks, Python compilation, and ZIP hygiene/integrity checks. They do not replace an actual refresh or interaction test in Power BI Desktop. See [CODE_AUDIT.md](docs/CODE_AUDIT.md) for the complete scope.
