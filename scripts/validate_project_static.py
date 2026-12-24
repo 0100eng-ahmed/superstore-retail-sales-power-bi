@@ -98,7 +98,7 @@ for page_id in page_ids:
         if visual_map[src] not in {"barChart", "columnChart", "lineChart", "donutChart"} or src == tgt or item.get("type") != "DataFilter":
             errors.append(f"Unexpected interaction definition on {page_id}")
         actual.add((src, tgt))
-    charts = {n for n, t in visual_map.items() if t in {"barChart", "columnChart", "lineChart"}}
+    charts = {n for n, t in visual_map.items() if t in {"barChart", "columnChart", "lineChart", "donutChart"}}
     targets = {n for n, t in visual_map.items() if t in {"cardVisual", "tableEx", "htmlContent443BE3AD55E043BF878BED274D3A6865"}}
     expected = {(s, t) for s in charts for t in charts | targets if s != t}
     if actual != expected:
