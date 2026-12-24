@@ -165,9 +165,13 @@ jobs:
 
           # Decode and apply the reference-inspired dashboard design transformation.
           # Apply the reference-inspired report layout while retaining native charts, KPIs, and slicers.
-          base64 -d scripts/apply_dashboard_design.py.gz.b64 | gzip -d > package/SuperstoreRetail/scripts/apply_dashboard_design.py
+          cat scripts/dashboard_design_payload.part1.txt scripts/dashboard_design_payload.part2.txt scripts/dashboard_design_payload.part3.txt scripts/dashboard_design_payload.part4.txt > /tmp/dashboard_design_payload.b64
+          test "$(wc -c < /tmp/dashboard_design_payload.b64)" -eq 9520
+          base64 -d /tmp/dashboard_design_payload.b64 | gzip -t
+          base64 -d /tmp/dashboard_design_payload.b64 | gzip -dc > package/SuperstoreRetail/scripts/apply_dashboard_design.py
+          python -m py_compile package/SuperstoreRetail/scripts/apply_dashboard_design.py
           python package/SuperstoreRetail/scripts/apply_dashboard_design.py --project-root package/SuperstoreRetail
-          rm -f package/SuperstoreRetail/scripts/*.gz.b64
+          rm -f package/SuperstoreRetail/scripts/*.gz.b64 package/SuperstoreRetail/scripts/dashboard_design_payload.part*.txt
 
           python - <<'PY'
           from pathlib import Path
