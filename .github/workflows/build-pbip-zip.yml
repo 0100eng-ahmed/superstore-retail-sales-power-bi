@@ -171,6 +171,8 @@ jobs:
           base64 -d /tmp/dashboard_design_payload.b64 | gzip -t
           base64 -d /tmp/dashboard_design_payload.b64 | gzip -dc > package/SuperstoreRetail/scripts/apply_dashboard_design.py
           python -m py_compile package/SuperstoreRetail/scripts/apply_dashboard_design.py
+          find package/SuperstoreRetail -type d -name "__pycache__" -prune -exec rm -rf {} +
+          find package/SuperstoreRetail -type f -name "*.pyc" -delete
           python package/SuperstoreRetail/scripts/apply_dashboard_design.py --project-root package/SuperstoreRetail
           rm -f package/SuperstoreRetail/scripts/*.gz.b64 package/SuperstoreRetail/scripts/dashboard_design_payload.part*.txt
 
