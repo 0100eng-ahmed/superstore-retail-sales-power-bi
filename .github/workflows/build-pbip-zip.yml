@@ -138,7 +138,7 @@ jobs:
               checked_measures += 1
           if checked_measures != 18:
               raise SystemExit(f"Expected 18 multiline DAX measures; found {checked_measures}")
-          orders_tmdl_path.write_text("\\n".join(measure_lines) + "\\n", encoding="utf-8")
+          orders_tmdl_path.write_text("\n".join(measure_lines) + "\n", encoding="utf-8")
           print(f"PASS: fixed {fixed_measures}/{checked_measures} multiline DAX measure indentation blocks.")
           print(f"PASS: removed {removed} unsupported TMDL relationship descriptions; normalized {field_count} invalid M field identifier(s) and {digit_count} digit-range expression(s); verified SourceFilePath guard.")
           PY
