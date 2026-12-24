@@ -143,7 +143,7 @@ def main() -> int:
     for table_path in sorted(tables_dir.glob("*.tmdl")):
         lines = table_path.read_text(encoding="utf-8").splitlines()
         for index, line in enumerate(lines):
-            stripped = line.lstrip("\\t ")
+            stripped = line.lstrip("\t ")
             prefix = line[:len(line) - len(stripped)]
             if not (stripped.startswith("measure ") and stripped.rstrip().endswith("=")):
                 continue
@@ -155,7 +155,7 @@ def main() -> int:
             property_index = None
             for candidate in range(index + 1, len(lines)):
                 current = lines[candidate]
-                current_stripped = current.lstrip("\\t ")
+                current_stripped = current.lstrip("\t ")
                 current_prefix = current[:len(current) - len(current_stripped)]
                 if not current_stripped:
                     continue
@@ -180,7 +180,7 @@ def main() -> int:
                 fail(f"Empty multiline DAX expression: {table_path.name}:{index + 1}")
                 continue
             expression_indents = [
-                len(current) - len(current.lstrip("\\t "))
+                len(current) - len(current.lstrip("\t "))
                 for current in expression_lines
             ]
             if min(expression_indents) <= property_indent:
