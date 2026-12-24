@@ -10,7 +10,8 @@
 6. **Generated build files:** `.gitignore` excludes Python caches and temporary files. The release workflow removes `__pycache__` and `.pyc` files after compilation and checks the final archive for them.
 7. **PBIR field and layout checks:** each visual's field references are checked against the TMDL table/column/measure inventory. Visual IDs, page IDs, canvas bounds, expected visual inventory, and chart-to-visual interaction matrix are checked.
 8. **M invalid identifier:** the embedded `DimProductVariant` partition used `[Sub-Category]`. A hyphen is an operator, not part of an unquoted generalized identifier; the reference and release staging now use `[#"Sub-Category"]`. The audit scans every standalone M file and embedded M partition for unquoted punctuation in field selectors.
-9. **Synthetic-data separation:** validation permits only the generated synthetic workbook in the public ZIP. The original workbook, PBIX binaries, temporary files, and raw legacy spreadsheets are rejected.
+9. **TMDL measure expression indentation:** the 18 measure definitions placed each DAX expression on the line after `=` at the same indentation level as `formatString` and `displayFolder`. TMDL consequently treated `formatString` as if it were part of the DAX expression, producing the exact `The syntax for 'formatString' is incorrect` error shown in Power BI Desktop. Release staging now indents the entire DAX expression one tab deeper than its direct measure properties. A regression check verifies this for every multiline measure.
+10. **Synthetic-data separation:** validation permits only the generated synthetic workbook in the public ZIP. The original workbook, PBIX binaries, temporary files, and raw legacy spreadsheets are rejected.
 
 ## Automated checks
 
@@ -39,6 +40,7 @@ Latest local audit results:
 | Active single-direction relationships | 6 |
 | Report pages / visuals / interactions | 3 / 24 / 36 |
 | DAX name + formula parity | 18/18 measures |
+| TMDL multiline measure indentation | 18/18 measures |
 | Power Query script parity | Orders, People, Returns, DimProductVariant |
 | PBIR model field references | All 24 visuals checked |
 | Visual canvas bounds / interaction matrix | All checked |
@@ -46,7 +48,7 @@ Latest local audit results:
 | Python cache / raw-data / PBIX hygiene | Pass |
 | ZIP archive integrity | Pass in release workflow |
 
-The data-behavior simulation models the expected set projection used by `TREATAS`; it is not an execution of the DAX engine. Static DAX comparison proves that the reference file matches the TMDL formula text, not that the formula runs successfully in the Tabular engine.
+The TMDL indentation check is based on Microsoft's documented multiline expression rules. The release build applies the indentation correction to the extracted PBIP model before validation. The data-behavior simulation models the expected set projection used by `TREATAS`; it is not an execution of the DAX engine. Static DAX comparison proves that the reference file matches the TMDL formula text, not that the formula runs successfully in the Tabular engine.
 
 ## What remains unverified
 
